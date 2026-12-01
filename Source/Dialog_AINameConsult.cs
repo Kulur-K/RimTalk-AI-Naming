@@ -5,7 +5,7 @@ using RimWorld;
 using UnityEngine;
 using Verse;
 
-namespace RimTalkBabyNaming;
+namespace RimTalkAINaming;
 
 /// <summary>"Consult the AI": the AI suggests several names with their meaning, the player picks or tweaks one.</summary>
 public class Dialog_AINameConsult : Window
@@ -37,7 +37,7 @@ public class Dialog_AINameConsult : Window
     private void StartRequest()
     {
         _failed = false;
-        _task = NamingService.RequestNames(_baby, Mathf.Clamp(BabyNamingMod.Settings.CandidateCount, 1, 8), _extraRequest, _suggestedSoFar);
+        _task = NamingService.RequestNames(_baby, Mathf.Clamp(AINamingMod.Settings.CandidateCount, 1, 8), _extraRequest, _suggestedSoFar);
     }
 
     private bool Busy => _task != null && !_task.IsCompleted;
@@ -70,29 +70,29 @@ public class Dialog_AINameConsult : Window
 
         float y = inRect.y;
         Text.Font = GameFont.Medium;
-        Widgets.Label(new Rect(inRect.x, y, inRect.width, 35f), "RimTalkBabyNaming.Consult.Title".Translate(NamingService.FullName(_baby)));
+        Widgets.Label(new Rect(inRect.x, y, inRect.width, 35f), "RimTalkAINaming.Consult.Title".Translate(NamingService.FullName(_baby)));
         y += 38f;
         Text.Font = GameFont.Small;
 
-        string parents = "RimTalkBabyNaming.Consult.Parents".Translate(
+        string parents = "RimTalkAINaming.Consult.Parents".Translate(
             NamingService.FullName(_baby.GetMother()) ?? "Unknown".Translate().ToString(),
             NamingService.FullName(_baby.GetFather()) ?? "Unknown".Translate().ToString());
         Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), parents);
         y += 28f;
 
         // Extra request for this baby
-        Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), "RimTalkBabyNaming.Consult.Request".Translate());
+        Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), "RimTalkAINaming.Consult.Request".Translate());
         y += 24f;
         var requestRect = new Rect(inRect.x, y, inRect.width - 170f, 30f);
         _extraRequest = Widgets.TextField(requestRect, _extraRequest ?? "");
         var askRect = new Rect(requestRect.xMax + 10f, y, 160f, 30f);
-        string askLabel = _candidates.Count == 0 ? "RimTalkBabyNaming.Consult.Ask" : "RimTalkBabyNaming.Consult.AskAgain";
+        string askLabel = _candidates.Count == 0 ? "RimTalkAINaming.Consult.Ask" : "RimTalkAINaming.Consult.AskAgain";
         if (Widgets.ButtonText(askRect, askLabel.Translate(), active: !Busy) && !Busy)
             StartRequest();
         y += 34f;
         Text.Font = GameFont.Tiny;
         GUI.color = Color.gray;
-        Widgets.Label(new Rect(inRect.x, y, inRect.width, 20f), "RimTalkBabyNaming.Consult.RequestHint".Translate());
+        Widgets.Label(new Rect(inRect.x, y, inRect.width, 20f), "RimTalkAINaming.Consult.RequestHint".Translate());
         GUI.color = Color.white;
         Text.Font = GameFont.Small;
         y += 24f;
@@ -105,13 +105,13 @@ public class Dialog_AINameConsult : Window
         if (Busy)
         {
             Text.Anchor = TextAnchor.MiddleCenter;
-            Widgets.Label(inner, "RimTalkBabyNaming.Consult.Thinking".Translate() + GenText.MarchingEllipsis());
+            Widgets.Label(inner, "RimTalkAINaming.Consult.Thinking".Translate() + GenText.MarchingEllipsis());
             Text.Anchor = TextAnchor.UpperLeft;
         }
         else if (_candidates.Count == 0)
         {
             Text.Anchor = TextAnchor.MiddleCenter;
-            Widgets.Label(inner, (_failed ? "RimTalkBabyNaming.Failed" : "RimTalkBabyNaming.Consult.Empty").Translate());
+            Widgets.Label(inner, (_failed ? "RimTalkAINaming.Failed" : "RimTalkAINaming.Consult.Empty").Translate());
             Text.Anchor = TextAnchor.UpperLeft;
         }
         else
@@ -122,7 +122,7 @@ public class Dialog_AINameConsult : Window
         // Bottom buttons
         var bottom = new Rect(inRect.x, inRect.yMax - 35f, inRect.width, 35f);
         float w = (bottom.width - 10f) / 2f;
-        if (Widgets.ButtonText(new Rect(bottom.x, bottom.y, w, 35f), "RimTalkBabyNaming.Consult.Manual".Translate()))
+        if (Widgets.ButtonText(new Rect(bottom.x, bottom.y, w, 35f), "RimTalkAINaming.Consult.Manual".Translate()))
         {
             Close();
             OpenVanillaDialog(null);
@@ -160,13 +160,13 @@ public class Dialog_AINameConsult : Window
             GUI.color = Color.white;
 
             var pick = new Rect(row.xMax - RowButtonWidth, row.y + 4f, RowButtonWidth, 28f);
-            if (Widgets.ButtonText(pick, "RimTalkBabyNaming.Consult.Pick".Translate()))
+            if (Widgets.ButtonText(pick, "RimTalkAINaming.Consult.Pick".Translate()))
             {
                 if (NamingService.Apply(_baby, c, byAuto: false)) Close();
             }
             var tweak = new Rect(pick.x, pick.yMax + 4f, RowButtonWidth, 24f);
             Text.Font = GameFont.Tiny;
-            if (Widgets.ButtonText(tweak, "RimTalkBabyNaming.Consult.Tweak".Translate()))
+            if (Widgets.ButtonText(tweak, "RimTalkAINaming.Consult.Tweak".Translate()))
             {
                 Close();
                 OpenVanillaDialog(c);
@@ -179,7 +179,7 @@ public class Dialog_AINameConsult : Window
 
     private static string DisplayName(BabyNameCandidate c)
     {
-        return c.Nick.NullOrEmpty() || c.Nick == c.First ? c.First : "RimTalkBabyNaming.NameWithNick".Translate(c.First, c.Nick).ToString();
+        return c.Nick.NullOrEmpty() || c.Nick == c.First ? c.First : "RimTalkAINaming.NameWithNick".Translate(c.First, c.Nick).ToString();
     }
 
     /// <summary>Opens the vanilla naming dialog, prefilled with a candidate when one is given.</summary>

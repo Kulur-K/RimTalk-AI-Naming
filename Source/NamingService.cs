@@ -8,7 +8,7 @@ using RimTalk.Service;
 using RimWorld;
 using Verse;
 
-namespace RimTalkBabyNaming;
+namespace RimTalkAINaming;
 
 public static class NamingService
 {
@@ -36,7 +36,7 @@ public static class NamingService
         }
         catch (Exception e)
         {
-            Log.Error($"[RimTalk Baby Naming] Failed to start the request: {e}");
+            Log.Error($"[RimTalk AI Naming] Failed to start the request: {e}");
             return Task.FromResult<BabyNameData>(null);
         }
     }
@@ -125,7 +125,7 @@ public static class NamingService
         sb.AppendLine($"Write 'meaning' in {lang}: the origin or wish behind the name, in 1-2 short sentences.");
         sb.AppendLine("Avoid names already used by people in the colony.");
 
-        string style = BabyNamingMod.Settings.NamingStyle;
+        string style = AINamingMod.Settings.NamingStyle;
         if (!style.NullOrEmpty()) sb.AppendLine($"Naming style requested by the player (takes priority over the default style above): {style}");
         if (!extraRequest.NullOrEmpty()) sb.AppendLine($"Additional request for this baby (takes priority over the default style above): {extraRequest}");
 
@@ -235,13 +235,13 @@ public static class NamingService
         if (byAuto)
         {
             Find.LetterStack.ReceiveLetter(
-                "RimTalkBabyNaming.AutoNamedLabel".Translate(baby.LabelShort),
-                "RimTalkBabyNaming.AutoNamedText".Translate(baby.Named("BABY"), name.ToStringFull, c.Meaning ?? ""),
+                "RimTalkAINaming.AutoNamedLabel".Translate(baby.LabelShort),
+                "RimTalkAINaming.AutoNamedText".Translate(baby.Named("BABY"), name.ToStringFull, c.Meaning ?? ""),
                 LetterDefOf.PositiveEvent, baby);
         }
         else
         {
-            Messages.Message("RimTalkBabyNaming.Named".Translate(baby.Named("BABY"), name.ToStringFull),
+            Messages.Message("RimTalkAINaming.Named".Translate(baby.Named("BABY"), name.ToStringFull),
                 baby, MessageTypeDefOf.PositiveEvent, historical: false);
         }
         return true;
@@ -252,12 +252,12 @@ public static class NamingService
     {
         try
         {
-            if (BabyNamingMod.Settings.UpdateOldMemories) MemoryUtil.RenameInMemories(baby, oldShort);
-            if (BabyNamingMod.Settings.RecordMemory) MemoryUtil.RecordNaming(baby, meaning);
+            if (AINamingMod.Settings.UpdateOldMemories) MemoryUtil.RenameInMemories(baby, oldShort);
+            if (AINamingMod.Settings.RecordMemory) MemoryUtil.RecordNaming(baby, meaning);
         }
         catch (Exception e)
         {
-            Log.Warning($"[RimTalk Baby Naming] Could not update RimTalk memories: {e.Message}");
+            Log.Warning($"[RimTalk AI Naming] Could not update RimTalk memories: {e.Message}");
         }
     }
 }

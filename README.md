@@ -1,6 +1,6 @@
-# RimTalk - AI Baby Naming (KLR.RimTalkBabyNaming)
+# RimTalk - AI Naming (KLR.RimTalkAINaming)
 
-RimTalk addon. When a baby is born, the birth letter offers: name it yourself (vanilla), consult the AI, or leave it to the AI.
+RimTalk addon for AI-assisted naming. Currently: newborn babies (other naming targets may be added later). When a baby is born, the birth letter offers: name it yourself (vanilla), consult the AI, or leave it to the AI.
 
 ## Spec (keep in sync)
 - Birth letter (`ChoiceLetter_BabyBirth.Choices` postfix): adds "AIと相談して名付ける" and "AIにおまかせで名付ける" right after vanilla "Name baby".

@@ -4,7 +4,7 @@ $ErrorActionPreference = "Stop"
 # RimTalk.dll and 0Harmony.dll are compile references only. They are taken from refs\ or, if missing there, from the Workshop folder.
 $rimworldRoot = "C:\Program Files (x86)\Steam\steamapps\common\RimWorld"
 $workshopRoot = "C:\Program Files (x86)\Steam\steamapps\workshop\content\294100"
-$deployDirectory = Join-Path $rimworldRoot "Mods\RimTalkBabyNaming"
+$deployDirectory = Join-Path $rimworldRoot "Mods\RimTalkAINaming"
 $distributionItems = @("About", "Languages", "1.6", "1.7", "LICENSE")
 
 $compilerCandidates = @(
@@ -59,7 +59,7 @@ $references += "/r:" + (Find-ModDll "RimTalk.dll" "3551203752")
 $references += "/r:" + (Find-ModDll "0Harmony.dll" "2009463077")
 $references | ForEach-Object { Write-Host "  $_" -ForegroundColor DarkGray }
 
-$output = Join-Path $PSScriptRoot "$gameVersion\Assemblies\RimTalkBabyNaming.dll"
+$output = Join-Path $PSScriptRoot "$gameVersion\Assemblies\RimTalkAINaming.dll"
 New-Item -ItemType Directory -Path (Split-Path $output) -Force | Out-Null
 $sources = Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot "Source") -Recurse -Filter "*.cs" | Select-Object -ExpandProperty FullName
 & $compilerPath /nologo /nostdlib /noconfig /target:library /optimize+ /langversion:latest /nowarn:1701,1702 "/out:$output" @references @sources

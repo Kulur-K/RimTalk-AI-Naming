@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ModMetaData>
-  <packageId>KLR.RimTalkBabyNaming</packageId>
-  <name>RimTalk - AI Baby Naming</name>
+  <packageId>KLR.RimTalkAINaming</packageId>
+  <name>RimTalk - AI Naming</name>
   <author>Kulur</author>
   <modVersion>0.1.0</modVersion>
   <supportedVersions>
     <li>1.6</li>
     <li>1.7</li>
   </supportedVersions>
-  <description>An addon for RimTalk. When a baby is born, choose how to name them: name the baby yourself, talk it over with the AI, or leave it to the AI.
+  <description>An addon for RimTalk that lets the AI help you name things. For now it names newborn babies (more naming targets may come later). When a baby is born, choose how to name them: name the baby yourself, talk it over with the AI, or leave it to the AI.
 
 - The AI suggests several names, each with its meaning, based on the parents, their ideoligion and culture, and the circumstances of the birth.
 - Add a request for each baby and ask again for new ideas.
@@ -16,7 +16,7 @@
 - The parents remember the name and its meaning in RimTalk's memory.
 - Uses the AI provider configured in RimTalk. No separate API settings are needed.
 
-RimTalkのアドオンです. 赤ちゃんが生まれたとき, 自分で名付ける, AIと相談する, AIにおまかせする, から選べます.</description>
+RimTalkのアドオンです. AIが名付けを手伝います(いまは赤ちゃんの命名. 今後ほかの命名にも広げるかもしれません). 赤ちゃんが生まれたとき, 自分で名付ける, AIと相談する, AIにおまかせする, から選べます.</description>
   <modDependencies>
     <li>
       <packageId>brrainz.harmony</packageId>

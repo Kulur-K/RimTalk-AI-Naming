@@ -4,7 +4,7 @@ using RimTalk.Data;
 using RimWorld;
 using Verse;
 
-namespace RimTalkBabyNaming;
+namespace RimTalkAINaming;
 
 /// <summary>
 /// Touches RimTalk memories only through RimTalk's own public members, without Harmony patches on RimTalk,
@@ -18,8 +18,8 @@ public static class MemoryUtil
     {
         string name = baby.LabelShort;
         string note = meaning.NullOrEmpty()
-            ? "RimTalkBabyNaming.Memory.Named".Translate(name).ToString()
-            : "RimTalkBabyNaming.Memory.NamedWithMeaning".Translate(name, meaning).ToString();
+            ? "RimTalkAINaming.Memory.Named".Translate(name).ToString()
+            : "RimTalkAINaming.Memory.NamedWithMeaning".Translate(name, meaning).ToString();
 
         var parents = new HashSet<Pawn>();
         var mother = baby.GetMother();

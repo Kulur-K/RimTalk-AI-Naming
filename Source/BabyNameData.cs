@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Runtime.Serialization;
 using RimTalk.Data;
 
-namespace RimTalkBabyNaming;
+namespace RimTalkAINaming;
 
 [DataContract]
 public class BabyNameCandidate

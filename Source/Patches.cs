@@ -3,7 +3,7 @@ using HarmonyLib;
 using RimWorld;
 using Verse;
 
-namespace RimTalkBabyNaming;
+namespace RimTalkAINaming;
 
 [HarmonyPatch(typeof(ChoiceLetter_BabyBirth), nameof(ChoiceLetter_BabyBirth.Choices), MethodType.Getter)]
 public static class Patch_BabyBirthChoices
@@ -34,16 +34,16 @@ public static class Patch_BabyBirthChoices
     {
         bool expired = pawn.babyNamingDeadline < Find.TickManager.TicksGame;
         bool busy = NamingComponent.Instance?.IsAutoNaming(pawn) ?? false;
-        string reason = expired ? "BabyAlreadyNamed".Translate(pawn).ToString() : "RimTalkBabyNaming.AutoInProgress".Translate().ToString();
+        string reason = expired ? "BabyAlreadyNamed".Translate(pawn).ToString() : "RimTalkAINaming.AutoInProgress".Translate().ToString();
 
-        yield return new DiaOption("RimTalkBabyNaming.Option.Consult".Translate())
+        yield return new DiaOption("RimTalkAINaming.Option.Consult".Translate())
         {
             action = () => Find.WindowStack.Add(new Dialog_AINameConsult(pawn)),
             disabled = expired || busy || pawn.Dead,
             disabledReason = reason,
             resolveTree = true
         };
-        yield return new DiaOption("RimTalkBabyNaming.Option.Delegate".Translate())
+        yield return new DiaOption("RimTalkAINaming.Option.Delegate".Translate())
         {
             action = () => NamingComponent.Instance?.StartAutoNaming(pawn),
             disabled = expired || busy || pawn.Dead,
@@ -58,7 +58,7 @@ public static class Patch_BabyBirthStart
 {
     public static void Postfix(ChoiceLetter_BabyBirth __instance)
     {
-        if (BabyNamingMod.Settings.Mode != NamingMode.AutoDelegate) return;
+        if (AINamingMod.Settings.Mode != NamingMode.AutoDelegate) return;
         var pawn = Patch_BabyBirthChoices.GetPawn(__instance);
         if (pawn == null || pawn.Dead) return;
         NamingComponent.Instance?.StartAutoNaming(pawn);
@@ -71,6 +71,6 @@ public static class Patch_BabyBirthAutoOpen
     // In auto mode the naming dialog would only get in the way. The letter stays in the stack, so the player can still step in.
     public static void Postfix(ref bool __result)
     {
-        if (BabyNamingMod.Settings.Mode == NamingMode.AutoDelegate) __result = false;
+        if (AINamingMod.Settings.Mode == NamingMode.AutoDelegate) __result = false;
     }
 }

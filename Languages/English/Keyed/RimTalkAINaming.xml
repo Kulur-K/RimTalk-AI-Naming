@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <RimTalkAINaming.SettingsCategory>RimTalk - AI Naming</RimTalkAINaming.SettingsCategory>
+
+  <RimTalkAINaming.Option.Consult>Name with the AI's help</RimTalkAINaming.Option.Consult>
+  <RimTalkAINaming.Option.Delegate>Let the AI name the baby</RimTalkAINaming.Option.Delegate>
+  <RimTalkAINaming.AutoInProgress>The AI is already naming this baby.</RimTalkAINaming.AutoInProgress>
+  <RimTalkAINaming.AutoStarted>The AI is thinking of a name for {0}...</RimTalkAINaming.AutoStarted>
+  <RimTalkAINaming.AutoNamedLabel>Named: {0}</RimTalkAINaming.AutoNamedLabel>
+  <RimTalkAINaming.AutoNamedText>The AI named the baby {1}.\n\n{2}\n\nYou can still rename them from the character tab.</RimTalkAINaming.AutoNamedText>
+  <RimTalkAINaming.Named>The baby is now named {1}.</RimTalkAINaming.Named>
+  <RimTalkAINaming.Failed>The AI could not come up with a name. Check RimTalk's API settings and the API log.</RimTalkAINaming.Failed>
+  <RimTalkAINaming.NameWithNick>{0} "{1}"</RimTalkAINaming.NameWithNick>
+
+  <RimTalkAINaming.Consult.Title>Name {0} with the AI</RimTalkAINaming.Consult.Title>
+  <RimTalkAINaming.Consult.Parents>Mother: {0}  /  Father: {1}</RimTalkAINaming.Consult.Parents>
+  <RimTalkAINaming.Consult.Request>Request for this baby (optional)</RimTalkAINaming.Consult.Request>
+  <RimTalkAINaming.Consult.RequestHint>e.g. "a name after the grandmother", "short and cute". Edit it and ask again for new ideas.</RimTalkAINaming.Consult.RequestHint>
+  <RimTalkAINaming.Consult.Ask>Ask for names</RimTalkAINaming.Consult.Ask>
+  <RimTalkAINaming.Consult.AskAgain>Ask for other names</RimTalkAINaming.Consult.AskAgain>
+  <RimTalkAINaming.Consult.Thinking>The AI is thinking</RimTalkAINaming.Consult.Thinking>
+  <RimTalkAINaming.Consult.Empty>No suggestions yet.</RimTalkAINaming.Consult.Empty>
+  <RimTalkAINaming.Consult.Pick>Choose</RimTalkAINaming.Consult.Pick>
+  <RimTalkAINaming.Consult.Tweak>Edit before choosing</RimTalkAINaming.Consult.Tweak>
+  <RimTalkAINaming.Consult.Manual>Name it myself</RimTalkAINaming.Consult.Manual>
+
+  <RimTalkAINaming.Memory.Named>Named my child {0}</RimTalkAINaming.Memory.Named>
+  <RimTalkAINaming.Memory.NamedWithMeaning>Named my child {0}. Meaning: {1}</RimTalkAINaming.Memory.NamedWithMeaning>
+
+  <RimTalkAINaming.Settings.Mode>When a baby is born</RimTalkAINaming.Settings.Mode>
+  <RimTalkAINaming.Settings.Mode.AskEachTime>Choose each time (name it myself / with the AI's help / let the AI decide)</RimTalkAINaming.Settings.Mode.AskEachTime>
+  <RimTalkAINaming.Settings.Mode.AutoDelegate>Always let the AI decide</RimTalkAINaming.Settings.Mode.AutoDelegate>
+  <RimTalkAINaming.Settings.Mode.Desc>With "always let the AI decide", the birth letter does not pop up and the AI names the baby on its own. Until the name is set, you can still open the letter and choose another way.</RimTalkAINaming.Settings.Mode.Desc>
+  <RimTalkAINaming.Settings.CandidateCount>Number of name suggestions: {0}</RimTalkAINaming.Settings.CandidateCount>
+  <RimTalkAINaming.Settings.NamingStyle>Naming style (optional)</RimTalkAINaming.Settings.NamingStyle>
+  <RimTalkAINaming.Settings.NamingStyle.Desc>Sent to the AI every time. e.g. "Japanese names in kanji", "fantasy style", "names from mythology".</RimTalkAINaming.Settings.NamingStyle.Desc>
+  <RimTalkAINaming.Settings.RecordMemory>Parents remember the naming (RimTalk memory)</RimTalkAINaming.Settings.RecordMemory>
+  <RimTalkAINaming.Settings.RecordMemory.Desc>Adds a lasting memory to the parents with the name and its meaning, so they may talk about it.</RimTalkAINaming.Settings.RecordMemory.Desc>
+  <RimTalkAINaming.Settings.UpdateOldMemories>Update memories from the birth to the new name</RimTalkAINaming.Settings.UpdateOldMemories>
+  <RimTalkAINaming.Settings.UpdateOldMemories.Desc>RimTalk records the birth while the baby still has a temporary name. This replaces that name in memories about the baby.</RimTalkAINaming.Settings.UpdateOldMemories.Desc>
+</LanguageData>

@@ -1,7 +1,7 @@
-# テストプレイ手順 (RimTalk - AI Baby Naming)
+# テストプレイ手順 (RimTalk - AI Naming)
 
 ## 準備
-1. MODリスト: Harmony → RimTalk → (RimTalk Lucid Chronicle) → RimTalk - AI Baby Naming。Biotech 必須(赤ちゃんが生まれるため)。
+1. MODリスト: Harmony → RimTalk → (RimTalk Lucid Chronicle) → RimTalk - AI Naming。Biotech 必須(赤ちゃんが生まれるため)。
 2. RimTalk の AI 設定が動くこと(普段の会話が出ていればOK)。
 3. オプション → 開発者モード ON。
 4. 確認しやすくする設定: RimTalk の「記憶(Memories & Directives)」を ON にしておくと 手順6 が見られる。
@@ -32,7 +32,7 @@
 | 13 | 命名の方針「漢字の和名」 | 相談 | 方針どおりの名前 |
 
 ## 見る場所
-- 開発者モードのログ(画面下の！アイコン): `[RimTalk Baby Naming]` で始まる赤/黄の行が出ていないか。
+- 開発者モードのログ(画面下の！アイコン): `[RimTalk AI Naming]` で始まる赤/黄の行が出ていないか。
 - RimTalk の API ログ: 名付けリクエストと返ってきた JSON。
 - Lucid Chronicle 併用時: Lucid のメモリ画面で出産の記録が仮の名前のまま(既知のずれ。エラーでなければOK)。
 

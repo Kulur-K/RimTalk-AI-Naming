@@ -4,7 +4,7 @@ using System.Threading.Tasks;
 using RimWorld;
 using Verse;
 
-namespace RimTalkBabyNaming;
+namespace RimTalkAINaming;
 
 /// <summary>
 /// Runs "leave it to the AI" naming. AI tasks finish on a worker thread; results are only read here, on the main thread.
@@ -47,7 +47,7 @@ public class NamingComponent : GameComponent
     {
         if (pawn == null || IsAutoNaming(pawn)) return;
         _waiting.Enqueue(pawn);
-        Messages.Message("RimTalkBabyNaming.AutoStarted".Translate(NamingService.FullName(pawn)), pawn, MessageTypeDefOf.SilentInput, historical: false);
+        Messages.Message("RimTalkAINaming.AutoStarted".Translate(NamingService.FullName(pawn)), pawn, MessageTypeDefOf.SilentInput, historical: false);
     }
 
     public override void GameComponentUpdate()
@@ -88,7 +88,7 @@ public class NamingComponent : GameComponent
             var candidate = NamingService.Clean(data).FirstOrDefault();
             if (candidate == null)
             {
-                Messages.Message("RimTalkBabyNaming.Failed".Translate(), job.Baby, MessageTypeDefOf.RejectInput, historical: false);
+                Messages.Message("RimTalkAINaming.Failed".Translate(), job.Baby, MessageTypeDefOf.RejectInput, historical: false);
                 continue;
             }
             NamingService.Apply(job.Baby, candidate, byAuto: true);

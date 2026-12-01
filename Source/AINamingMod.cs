@@ -2,7 +2,7 @@ using HarmonyLib;
 using UnityEngine;
 using Verse;
 
-namespace RimTalkBabyNaming;
+namespace RimTalkAINaming;
 
 public enum NamingMode
 {
@@ -10,7 +10,7 @@ public enum NamingMode
     AutoDelegate
 }
 
-public class BabyNamingSettings : ModSettings
+public class AINamingSettings : ModSettings
 {
     public NamingMode Mode = NamingMode.AskEachTime;
     public int CandidateCount = 5;
@@ -28,17 +28,17 @@ public class BabyNamingSettings : ModSettings
     }
 }
 
-public class BabyNamingMod : Mod
+public class AINamingMod : Mod
 {
-    public static BabyNamingSettings Settings;
+    public static AINamingSettings Settings;
 
-    public BabyNamingMod(ModContentPack content) : base(content)
+    public AINamingMod(ModContentPack content) : base(content)
     {
-        Settings = GetSettings<BabyNamingSettings>();
-        new Harmony("KLR.RimTalkBabyNaming").PatchAll(typeof(BabyNamingMod).Assembly);
+        Settings = GetSettings<AINamingSettings>();
+        new Harmony("KLR.RimTalkAINaming").PatchAll(typeof(AINamingMod).Assembly);
     }
 
-    public override string SettingsCategory() => "RimTalkBabyNaming.SettingsCategory".Translate();
+    public override string SettingsCategory() => "RimTalkAINaming.SettingsCategory".Translate();
 
     public override void DoSettingsWindowContents(Rect inRect)
     {
@@ -46,27 +46,27 @@ public class BabyNamingMod : Mod
         var list = new Listing_Standard();
         list.Begin(inRect);
 
-        list.Label("RimTalkBabyNaming.Settings.Mode".Translate());
-        if (list.RadioButton("RimTalkBabyNaming.Settings.Mode.AskEachTime".Translate(), s.Mode == NamingMode.AskEachTime))
+        list.Label("RimTalkAINaming.Settings.Mode".Translate());
+        if (list.RadioButton("RimTalkAINaming.Settings.Mode.AskEachTime".Translate(), s.Mode == NamingMode.AskEachTime))
             s.Mode = NamingMode.AskEachTime;
-        if (list.RadioButton("RimTalkBabyNaming.Settings.Mode.AutoDelegate".Translate(), s.Mode == NamingMode.AutoDelegate))
+        if (list.RadioButton("RimTalkAINaming.Settings.Mode.AutoDelegate".Translate(), s.Mode == NamingMode.AutoDelegate))
             s.Mode = NamingMode.AutoDelegate;
-        TinyLabel(list, "RimTalkBabyNaming.Settings.Mode.Desc".Translate());
+        TinyLabel(list, "RimTalkAINaming.Settings.Mode.Desc".Translate());
         list.Gap();
 
-        list.Label("RimTalkBabyNaming.Settings.CandidateCount".Translate(s.CandidateCount));
+        list.Label("RimTalkAINaming.Settings.CandidateCount".Translate(s.CandidateCount));
         s.CandidateCount = Mathf.RoundToInt(list.Slider(s.CandidateCount, 1, 8));
         list.Gap();
 
-        list.Label("RimTalkBabyNaming.Settings.NamingStyle".Translate());
-        TinyLabel(list, "RimTalkBabyNaming.Settings.NamingStyle.Desc".Translate());
+        list.Label("RimTalkAINaming.Settings.NamingStyle".Translate());
+        TinyLabel(list, "RimTalkAINaming.Settings.NamingStyle.Desc".Translate());
         s.NamingStyle = list.TextEntry(s.NamingStyle ?? "", 3);
         list.Gap();
 
-        list.CheckboxLabeled("RimTalkBabyNaming.Settings.RecordMemory".Translate(), ref s.RecordMemory,
-            "RimTalkBabyNaming.Settings.RecordMemory.Desc".Translate());
-        list.CheckboxLabeled("RimTalkBabyNaming.Settings.UpdateOldMemories".Translate(), ref s.UpdateOldMemories,
-            "RimTalkBabyNaming.Settings.UpdateOldMemories.Desc".Translate());
+        list.CheckboxLabeled("RimTalkAINaming.Settings.RecordMemory".Translate(), ref s.RecordMemory,
+            "RimTalkAINaming.Settings.RecordMemory.Desc".Translate());
+        list.CheckboxLabeled("RimTalkAINaming.Settings.UpdateOldMemories".Translate(), ref s.UpdateOldMemories,
+            "RimTalkAINaming.Settings.UpdateOldMemories.Desc".Translate());
 
         list.End();
     }
