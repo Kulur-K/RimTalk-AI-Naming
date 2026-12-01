@@ -10,6 +10,14 @@ using Verse;
 
 namespace RimTalkAINaming;
 
+public enum NameMode
+{
+    /// <summary>A newborn: first name and nickname are chosen, the family name is kept.</summary>
+    Baby,
+    /// <summary>Anyone else: only the nickname is chosen (vanilla lets adults change only the nickname).</summary>
+    Nickname
+}
+
 public static class NamingService
 {
     public const int MaxFirstLength = 12;
@@ -25,12 +33,17 @@ public static class NamingService
 
     /// <summary>Starts an AI request. Must be called on the main thread; the returned task completes on a worker thread.</summary>
     public static Task<BabyNameData> RequestNames(Pawn baby, int count, string extraRequest, IEnumerable<string> alreadySuggested)
+        => RequestNames(baby, NameMode.Baby, count, extraRequest, alreadySuggested);
+
+    public static Task<BabyNameData> RequestNames(Pawn pawn, NameMode mode, int count, string extraRequest, IEnumerable<string> alreadySuggested)
     {
         try
         {
-            var request = new TalkRequest(BuildInstruction(baby, count, extraRequest, alreadySuggested), baby)
+            var request = new TalkRequest(mode == NameMode.Baby
+                ? BuildInstruction(pawn, count, extraRequest, alreadySuggested)
+                : BuildNicknameInstruction(pawn, count, extraRequest, alreadySuggested), pawn)
             {
-                Context = BuildContext(baby)
+                Context = mode == NameMode.Baby ? BuildContext(pawn) : BuildNicknameContext(pawn)
             };
             return AIService.Query<BabyNameData>(request);
         }
@@ -71,7 +84,7 @@ public static class NamingService
     }
 
     /// <summary>Names the game itself would give this baby, as style examples. Main thread only; the RNG state is restored.</summary>
-    private static List<string> ExampleNames(Pawn baby)
+    private static List<string> ExampleNames(Pawn baby, bool nicknames = false)
     {
         var result = new List<string>();
         Rand.PushState();
@@ -82,7 +95,7 @@ public static class NamingService
                 try
                 {
                     var name = PawnBioAndNameGenerator.GeneratePawnName(baby, NameStyle.Full, null, false, baby.genes?.Xenotype);
-                    string s = name is NameTriple nt ? nt.First : name is NameSingle ns ? ns.Name : name?.ToStringShort;
+                    string s = name is NameTriple nt ? (nicknames ? nt.Nick : nt.First) : name is NameSingle ns ? ns.Name : name?.ToStringShort;
                     if (!s.NullOrEmpty() && !result.Contains(s)) result.Add(s);
                 }
                 catch
@@ -175,6 +188,57 @@ public static class NamingService
         if (used.Count > 0) sb.AppendLine($"Names already used in the colony: {string.Join(", ", used)}");
         var examples = ExampleNames(baby);
         if (examples.Count > 0) sb.AppendLine($"Examples of names typical in this world (for style only, do not copy them): {string.Join(", ", examples)}");
+        return sb.ToString();
+    }
+
+    private static string BuildNicknameInstruction(Pawn pawn, int count, string extraRequest, IEnumerable<string> alreadySuggested)
+    {
+        var sb = new StringBuilder();
+        string lang = Constant.Lang;
+        sb.AppendLine($"Suggest {count} new nickname candidate(s) for this colonist. Their first name and family name stay the same.");
+        sb.AppendLine("Think about who they are: their backstory, traits, beliefs, personality and the people close to them.");
+        sb.AppendLine($"Put the nickname in 'nick' (at most {MaxNickLength} characters) and the same value in 'first'.");
+        sb.AppendLine("Nicknames must fit the world of RimWorld: a frontier planet in the far future, with people of many cultures. By default, keep the feel of the nicknames in the game's own name lists (see the examples in the context).");
+        sb.AppendLine($"Write the nicknames in {lang}, in the same script and style as the example names from this world.");
+        sb.AppendLine($"Write 'meaning' in {lang}: why this nickname suits them, in 1-2 short sentences.");
+        sb.AppendLine("Avoid names and nicknames already used by people in the colony.");
+
+        string style = AINamingMod.Settings.NamingStyle;
+        if (!style.NullOrEmpty()) sb.AppendLine($"Naming style requested by the player (takes priority over the default style above): {style}");
+        if (!extraRequest.NullOrEmpty()) sb.AppendLine($"Additional request for this person (takes priority over the default style above): {extraRequest}");
+
+        var avoid = alreadySuggested?.Where(n => !n.NullOrEmpty()).Distinct().ToList();
+        if (avoid != null && avoid.Count > 0)
+            sb.AppendLine($"These were already suggested, so suggest different nicknames: {string.Join(", ", avoid)}");
+
+        sb.AppendLine("Must return JSON only, in this form: {\"names\":[{\"first\":\"...\",\"nick\":\"...\",\"meaning\":\"...\"}]}");
+        return sb.ToString();
+    }
+
+    private static string BuildNicknameContext(Pawn pawn)
+    {
+        var sb = new StringBuilder();
+        AppendParent(sb, "Person", pawn);
+        sb.AppendLine($"Current nickname: {pawn.Name?.ToStringShort ?? pawn.LabelShort}");
+        if (pawn.ageTracker != null) sb.AppendLine($"Age: {pawn.ageTracker.AgeBiologicalYears}");
+        sb.AppendLine($"Gender: {pawn.gender.GetLabel()}");
+        var close = pawn.relations?.DirectRelations?
+            .Where(r => r.otherPawn != null && r.otherPawn.RaceProps.Humanlike)
+            .Take(8)
+            .Select(r => $"{r.def.GetGenderSpecificLabel(r.otherPawn)}: {r.otherPawn.LabelShort}")
+            .ToList();
+        if (close != null && close.Count > 0) sb.AppendLine($"Close people: {string.Join(", ", close)}");
+
+        sb.AppendLine();
+        sb.AppendLine("[Colony]");
+        var faction = Faction.OfPlayer;
+        if (faction != null) sb.AppendLine($"Colony name: {faction.Name}");
+        var used = PawnsFinder.AllMapsCaravansAndTravellingTransporters_Alive_OfPlayerFaction
+            .Where(p => p != pawn && p.RaceProps.Humanlike && p.Name != null)
+            .Select(p => p.Name.ToStringShort).Distinct().Take(60).ToList();
+        if (used.Count > 0) sb.AppendLine($"Names already used in the colony: {string.Join(", ", used)}");
+        var examples = ExampleNames(pawn, nicknames: true);
+        if (examples.Count > 0) sb.AppendLine($"Examples of nicknames typical in this world (for style only, do not copy them): {string.Join(", ", examples)}");
         return sb.ToString();
     }
 

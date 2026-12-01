@@ -36,13 +36,7 @@ public static class Patch_BabyBirthChoices
         bool busy = NamingComponent.Instance?.IsAutoNaming(pawn) ?? false;
         string reason = expired ? "BabyAlreadyNamed".Translate(pawn).ToString() : "RimTalkAINaming.AutoInProgress".Translate().ToString();
 
-        yield return new DiaOption("RimTalkAINaming.Option.Consult".Translate())
-        {
-            action = () => Find.WindowStack.Add(new Dialog_AINameConsult(pawn)),
-            disabled = expired || busy || pawn.Dead,
-            disabledReason = reason,
-            resolveTree = true
-        };
+        // "Consult the AI" lives in the vanilla naming dialog ("Name baby"), so only "leave it to the AI" is added here.
         yield return new DiaOption("RimTalkAINaming.Option.Delegate".Translate())
         {
             action = () => NamingComponent.Instance?.StartAutoNaming(pawn),

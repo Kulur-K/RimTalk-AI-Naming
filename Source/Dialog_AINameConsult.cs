@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -7,11 +8,16 @@ using Verse;
 
 namespace RimTalkAINaming;
 
-/// <summary>"Consult the AI": the AI suggests several names with their meaning, the player picks or tweaks one.</summary>
+/// <summary>
+/// "Consult the AI", opened from the vanilla naming dialog: the AI suggests several names with their meaning.
+/// Choosing one only fills the naming dialog's fields. The name is decided by the vanilla Accept button.
+/// </summary>
 public class Dialog_AINameConsult : Window
 {
-    private readonly Pawn _baby;
-    private readonly string _oldShort;
+    private readonly Pawn _pawn;
+    private readonly NameMode _mode;
+    private readonly Action<BabyNameCandidate> _onPick;
+    private readonly Func<bool> _ownerOpen;
     private readonly List<BabyNameCandidate> _candidates = new();
     private readonly List<string> _suggestedSoFar = new();
     private string _extraRequest = "";
@@ -21,12 +27,16 @@ public class Dialog_AINameConsult : Window
 
     private const float RowButtonWidth = 110f;
 
-    public override Vector2 InitialSize => new(640f, 640f);
+    public override Vector2 InitialSize => new(640f, 620f);
 
-    public Dialog_AINameConsult(Pawn baby)
+    /// <param name="onPick">Called with the chosen candidate. Fills the naming dialog.</param>
+    /// <param name="ownerOpen">While this returns true the naming dialog is still open. Otherwise this window closes.</param>
+    public Dialog_AINameConsult(Pawn pawn, NameMode mode, Action<BabyNameCandidate> onPick, Func<bool> ownerOpen)
     {
-        _baby = baby;
-        _oldShort = baby.LabelShort;
+        _pawn = pawn;
+        _mode = mode;
+        _onPick = onPick;
+        _ownerOpen = ownerOpen;
         forcePause = true;
         absorbInputAroundWindow = true;
         closeOnClickedOutside = false;
@@ -37,7 +47,7 @@ public class Dialog_AINameConsult : Window
     private void StartRequest()
     {
         _failed = false;
-        _task = NamingService.RequestNames(_baby, Mathf.Clamp(AINamingMod.Settings.CandidateCount, 1, 8), _extraRequest, _suggestedSoFar);
+        _task = NamingService.RequestNames(_pawn, _mode, Mathf.Clamp(AINamingMod.Settings.CandidateCount, 1, 8), _extraRequest, _suggestedSoFar);
     }
 
     private bool Busy => _task != null && !_task.IsCompleted;
@@ -55,14 +65,14 @@ public class Dialog_AINameConsult : Window
         }
         _candidates.Clear();
         _candidates.AddRange(cleaned);
-        _suggestedSoFar.AddRange(cleaned.Select(c => c.First));
+        _suggestedSoFar.AddRange(cleaned.Select(c => _mode == NameMode.Baby ? c.First : c.Nick));
         _scroll = Vector2.zero;
     }
 
     public override void DoWindowContents(Rect inRect)
     {
         Poll();
-        if (!NamingService.CanName(_baby))
+        if (_pawn == null || _pawn.Destroyed || (_ownerOpen != null && !_ownerOpen()))
         {
             Close();
             return;
@@ -70,17 +80,20 @@ public class Dialog_AINameConsult : Window
 
         float y = inRect.y;
         Text.Font = GameFont.Medium;
-        Widgets.Label(new Rect(inRect.x, y, inRect.width, 35f), "RimTalkAINaming.Consult.Title".Translate(NamingService.FullName(_baby)));
+        string titleKey = _mode == NameMode.Baby ? "RimTalkAINaming.Consult.Title" : "RimTalkAINaming.Consult.TitleNick";
+        Widgets.Label(new Rect(inRect.x, y, inRect.width, 35f), titleKey.Translate(NamingService.FullName(_pawn)));
         y += 38f;
         Text.Font = GameFont.Small;
 
-        string parents = "RimTalkAINaming.Consult.Parents".Translate(
-            NamingService.FullName(_baby.GetMother()) ?? "Unknown".Translate().ToString(),
-            NamingService.FullName(_baby.GetFather()) ?? "Unknown".Translate().ToString());
-        Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), parents);
+        string sub = _mode == NameMode.Baby
+            ? "RimTalkAINaming.Consult.Parents".Translate(
+                NamingService.FullName(_pawn.GetMother()) ?? "Unknown".Translate().ToString(),
+                NamingService.FullName(_pawn.GetFather()) ?? "Unknown".Translate().ToString()).ToString()
+            : "RimTalkAINaming.Consult.NickOnly".Translate().ToString();
+        Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), sub);
         y += 28f;
 
-        // Extra request for this baby
+        // Extra request
         Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), "RimTalkAINaming.Consult.Request".Translate());
         y += 24f;
         var requestRect = new Rect(inRect.x, y, inRect.width - 170f, 30f);
@@ -119,15 +132,8 @@ public class Dialog_AINameConsult : Window
             DrawCandidates(inner);
         }
 
-        // Bottom buttons
-        var bottom = new Rect(inRect.x, inRect.yMax - 35f, inRect.width, 35f);
-        float w = (bottom.width - 10f) / 2f;
-        if (Widgets.ButtonText(new Rect(bottom.x, bottom.y, w, 35f), "RimTalkAINaming.Consult.Manual".Translate()))
-        {
-            Close();
-            OpenVanillaDialog(null);
-        }
-        if (Widgets.ButtonText(new Rect(bottom.x + w + 10f, bottom.y, w, 35f), "Close".Translate()))
+        var close = new Rect(inRect.xMax - 160f, inRect.yMax - 35f, 160f, 35f);
+        if (Widgets.ButtonText(close, "Close".Translate()))
             Close();
     }
 
@@ -138,7 +144,7 @@ public class Dialog_AINameConsult : Window
         float total = 0f;
         foreach (var c in _candidates)
         {
-            float h = Mathf.Max(64f, 26f + Text.CalcHeight(c.Meaning ?? "", textWidth) + 8f);
+            float h = Mathf.Max(40f, 26f + Text.CalcHeight(c.Meaning ?? "", textWidth) + 8f);
             heights.Add(h);
             total += h + 6f;
         }
@@ -162,44 +168,17 @@ public class Dialog_AINameConsult : Window
             var pick = new Rect(row.xMax - RowButtonWidth, row.y + 4f, RowButtonWidth, 28f);
             if (Widgets.ButtonText(pick, "RimTalkAINaming.Consult.Pick".Translate()))
             {
-                if (NamingService.Apply(_baby, c, byAuto: false)) Close();
-            }
-            var tweak = new Rect(pick.x, pick.yMax + 4f, RowButtonWidth, 24f);
-            Text.Font = GameFont.Tiny;
-            if (Widgets.ButtonText(tweak, "RimTalkAINaming.Consult.Tweak".Translate()))
-            {
+                _onPick?.Invoke(c);
                 Close();
-                OpenVanillaDialog(c);
             }
-            Text.Font = GameFont.Small;
             y += heights[i] + 6f;
         }
         Widgets.EndScrollView();
     }
 
-    private static string DisplayName(BabyNameCandidate c)
+    private string DisplayName(BabyNameCandidate c)
     {
+        if (_mode == NameMode.Nickname) return c.Nick;
         return c.Nick.NullOrEmpty() || c.Nick == c.First ? c.First : "RimTalkAINaming.NameWithNick".Translate(c.First, c.Nick).ToString();
-    }
-
-    /// <summary>Opens the vanilla naming dialog, prefilled with a candidate when one is given.</summary>
-    private void OpenVanillaDialog(BabyNameCandidate c)
-    {
-        if (c == null)
-        {
-            Find.WindowStack.Add(_baby.NamePawnDialog());
-            return;
-        }
-        const NameFilter all = NameFilter.First | NameFilter.Nick | NameFilter.Last;
-        var lastNames = new List<string>();
-        foreach (var parent in new[] { _baby.GetMother(), _baby.GetFather(), _baby.GetBirthParent() })
-        {
-            if (parent?.Name is NameTriple t && !t.Last.NullOrEmpty() && !lastNames.Contains(t.Last)) lastNames.Add(t.Last);
-        }
-        var suggested = new Dictionary<NameFilter, List<string>> { { NameFilter.Last, lastNames } };
-        Find.WindowStack.Add(_baby.Name is NameTriple
-            ? new Dialog_NamePawn(_baby, all, all, suggested, c.First, c.Nick)
-            : new Dialog_NamePawn(_baby, NameFilter.Nick, NameFilter.Nick, null, null, c.Nick));
-        NamingComponent.Instance?.WatchManualNaming(_baby, _oldShort, c);
     }
 }
