@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LanguageData>
+  <RimTalkBabyNaming.SettingsCategory>RimTalk - AI Baby Naming</RimTalkBabyNaming.SettingsCategory>
+
+  <RimTalkBabyNaming.Option.Consult>AIと相談して名付ける</RimTalkBabyNaming.Option.Consult>
+  <RimTalkBabyNaming.Option.Delegate>AIにおまかせで名付ける</RimTalkBabyNaming.Option.Delegate>
+  <RimTalkBabyNaming.AutoInProgress>AIがこの赤ちゃんの名前を考えています.</RimTalkBabyNaming.AutoInProgress>
+  <RimTalkBabyNaming.AutoStarted>AIが{0}の名前を考えています...</RimTalkBabyNaming.AutoStarted>
+  <RimTalkBabyNaming.AutoNamedLabel>命名: {0}</RimTalkBabyNaming.AutoNamedLabel>
+  <RimTalkBabyNaming.AutoNamedText>AIが赤ちゃんを{1}と名付けました.\n\n{2}\n\n名前はキャラクタータブからいつでも変更できます.</RimTalkBabyNaming.AutoNamedText>
+  <RimTalkBabyNaming.Named>赤ちゃんの名前が{1}に決まりました.</RimTalkBabyNaming.Named>
+  <RimTalkBabyNaming.Failed>AIが名前を考えられませんでした. RimTalkのAPI設定とAPIログを確認してください.</RimTalkBabyNaming.Failed>
+  <RimTalkBabyNaming.NameWithNick>{0}「{1}」</RimTalkBabyNaming.NameWithNick>
+
+  <RimTalkBabyNaming.Consult.Title>{0}の名前をAIと相談</RimTalkBabyNaming.Consult.Title>
+  <RimTalkBabyNaming.Consult.Parents>母: {0}  /  父: {1}</RimTalkBabyNaming.Consult.Parents>
+  <RimTalkBabyNaming.Consult.Request>この子への要望(任意)</RimTalkBabyNaming.Consult.Request>
+  <RimTalkBabyNaming.Consult.RequestHint>例: 「祖母にちなんだ名前」「短くてかわいい名前」. 書き換えてもう一度頼むと別の案が出ます.</RimTalkBabyNaming.Consult.RequestHint>
+  <RimTalkBabyNaming.Consult.Ask>候補を出してもらう</RimTalkBabyNaming.Consult.Ask>
+  <RimTalkBabyNaming.Consult.AskAgain>別の候補を出してもらう</RimTalkBabyNaming.Consult.AskAgain>
+  <RimTalkBabyNaming.Consult.Thinking>AIが考えています</RimTalkBabyNaming.Consult.Thinking>
+  <RimTalkBabyNaming.Consult.Empty>まだ候補がありません.</RimTalkBabyNaming.Consult.Empty>
+  <RimTalkBabyNaming.Consult.Pick>これにする</RimTalkBabyNaming.Consult.Pick>
+  <RimTalkBabyNaming.Consult.Tweak>手直しして決める</RimTalkBabyNaming.Consult.Tweak>
+  <RimTalkBabyNaming.Consult.Manual>自分で名付ける</RimTalkBabyNaming.Consult.Manual>
+
+  <RimTalkBabyNaming.Memory.Named>我が子を{0}と名付けた</RimTalkBabyNaming.Memory.Named>
+  <RimTalkBabyNaming.Memory.NamedWithMeaning>我が子を{0}と名付けた. 由来: {1}</RimTalkBabyNaming.Memory.NamedWithMeaning>
+
+  <RimTalkBabyNaming.Settings.Mode>赤ちゃんが生まれたとき</RimTalkBabyNaming.Settings.Mode>
+  <RimTalkBabyNaming.Settings.Mode.AskEachTime>その都度選ぶ(自分で名付ける / AIと相談 / AIにおまかせ)</RimTalkBabyNaming.Settings.Mode.AskEachTime>
+  <RimTalkBabyNaming.Settings.Mode.AutoDelegate>いつもAIにおまかせ</RimTalkBabyNaming.Settings.Mode.AutoDelegate>
+  <RimTalkBabyNaming.Settings.Mode.Desc>「いつもAIにおまかせ」では出産のレターが自動で開かず, AIが自動で名付けます. 名前が決まるまでは, レターを開いて別の方法を選ぶこともできます.</RimTalkBabyNaming.Settings.Mode.Desc>
+  <RimTalkBabyNaming.Settings.CandidateCount>名前の候補数: {0}</RimTalkBabyNaming.Settings.CandidateCount>
+  <RimTalkBabyNaming.Settings.NamingStyle>命名の方針(任意)</RimTalkBabyNaming.Settings.NamingStyle>
+  <RimTalkBabyNaming.Settings.NamingStyle.Desc>毎回AIに伝えます. 例: 「漢字の和名」「ファンタジー風」「神話にちなんだ名前」</RimTalkBabyNaming.Settings.NamingStyle.Desc>
+  <RimTalkBabyNaming.Settings.RecordMemory>名付けたことを親が覚える(RimTalkの記憶)</RimTalkBabyNaming.Settings.RecordMemory>
+  <RimTalkBabyNaming.Settings.RecordMemory.Desc>名前とその由来を親の長く残る記憶に加えます. 会話の話題になることがあります.</RimTalkBabyNaming.Settings.RecordMemory.Desc>
+  <RimTalkBabyNaming.Settings.UpdateOldMemories>出産時の記憶を新しい名前に書き換える</RimTalkBabyNaming.Settings.UpdateOldMemories>
+  <RimTalkBabyNaming.Settings.UpdateOldMemories.Desc>RimTalkは赤ちゃんが仮の名前のうちに出産を記憶します. その子についての記憶の名前を新しい名前に置き換えます.</RimTalkBabyNaming.Settings.UpdateOldMemories.Desc>
+</LanguageData>

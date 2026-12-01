@@ -1,0 +1,22 @@
+# Build output (whether to ship the built DLL in the repo is undecided)
+1.6/Assemblies/
+1.7/Assemblies/
+bin/
+obj/
+*.pdb
+
+# Third-party assemblies (compile references only, never committed)
+refs/
+tools/
+RimTalk.dll
+0Harmony.dll
+Assembly-CSharp.dll
+
+# Editor / OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+Thumbs.db
+Desktop.ini
