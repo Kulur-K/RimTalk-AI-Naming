@@ -28,7 +28,7 @@ switch ($gameVersion) {
         $referenceDirectory = $rimworldRoot
         $referenceNames = @("System.Private.CoreLib", "System.Runtime", "System.Collections", "System.Linq",
             "System.Threading", "System.Threading.Tasks", "System.Runtime.Serialization", "System.Runtime.Serialization.Primitives",
-            "System.Private.DataContractSerialization", "System.Reflection", "System.Runtime.Extensions", "System.Text.RegularExpressions",
+            "System.Private.DataContractSerialization", "System.Reflection", "System.Reflection.Primitives", "System.Reflection.Emit.ILGeneration", "System.Runtime.Extensions", "System.Text.RegularExpressions",
             "mscorlib", "netstandard", "System", "System.Core", "Assembly-CSharp", "UnityStubs", "Waylith")
     }
     default { throw "Unsupported RimWorld version for building: $gameVersion. Add its references to build.ps1." }

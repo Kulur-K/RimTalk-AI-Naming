@@ -7,6 +7,7 @@ namespace RimTalkAINaming;
 [DataContract]
 public class BabyNameCandidate
 {
+    [DataMember(Name = "latin")] public string Latin { get; set; }
     [DataMember(Name = "first")] public string First { get; set; }
     [DataMember(Name = "nick")] public string Nick { get; set; }
     [DataMember(Name = "meaning")] public string Meaning { get; set; }

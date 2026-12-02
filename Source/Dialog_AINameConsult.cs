@@ -65,7 +65,7 @@ public class Dialog_AINameConsult : Window
         }
         _candidates.Clear();
         _candidates.AddRange(cleaned);
-        _suggestedSoFar.AddRange(cleaned.Select(c => _mode == NameMode.Baby ? c.First : c.Nick));
+        _suggestedSoFar.AddRange(cleaned.Select(c => _mode == NameMode.Nickname ? c.Nick : c.First));
         _scroll = Vector2.zero;
     }
 
@@ -80,7 +80,12 @@ public class Dialog_AINameConsult : Window
 
         float y = inRect.y;
         Text.Font = GameFont.Medium;
-        string titleKey = _mode == NameMode.Baby ? "RimTalkAINaming.Consult.Title" : "RimTalkAINaming.Consult.TitleNick";
+        string titleKey = _mode switch
+        {
+            NameMode.Baby => "RimTalkAINaming.Consult.Title",
+            NameMode.Full => "RimTalkAINaming.Consult.TitleFull",
+            _ => "RimTalkAINaming.Consult.TitleNick"
+        };
         Widgets.Label(new Rect(inRect.x, y, inRect.width, 35f), titleKey.Translate(NamingService.FullName(_pawn)));
         y += 38f;
         Text.Font = GameFont.Small;
@@ -89,7 +94,7 @@ public class Dialog_AINameConsult : Window
             ? "RimTalkAINaming.Consult.Parents".Translate(
                 NamingService.FullName(_pawn.GetMother()) ?? "Unknown".Translate().ToString(),
                 NamingService.FullName(_pawn.GetFather()) ?? "Unknown".Translate().ToString()).ToString()
-            : "RimTalkAINaming.Consult.NickOnly".Translate().ToString();
+            : (_mode == NameMode.Full ? "RimTalkAINaming.Consult.KeepLast" : "RimTalkAINaming.Consult.NickOnly").Translate().ToString();
         Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), sub);
         y += 28f;
 
@@ -159,7 +164,21 @@ public class Dialog_AINameConsult : Window
             if (i % 2 == 1) Widgets.DrawLightHighlight(row);
 
             var nameRect = new Rect(row.x + 4f, row.y + 2f, textWidth, 26f);
-            Widgets.Label(nameRect, DisplayName(c).Colorize(ColoredText.NameColor));
+            string shown = DisplayName(c);
+            Widgets.Label(nameRect, shown.Colorize(ColoredText.NameColor));
+            // The Latin spelling the AI started from, when it differs from what goes into the field.
+            string written = _mode == NameMode.Nickname ? c.Nick : c.First;
+            if (!c.Latin.NullOrEmpty() && c.Latin != written)
+            {
+                float w = Text.CalcSize(shown).x;
+                Text.Font = GameFont.Tiny;
+                GUI.color = Color.gray;
+                Text.Anchor = TextAnchor.MiddleLeft;
+                Widgets.Label(new Rect(nameRect.x + w + 8f, nameRect.y, Mathf.Max(0f, textWidth - w - 8f), 24f), c.Latin);
+                Text.Anchor = TextAnchor.UpperLeft;
+                GUI.color = Color.white;
+                Text.Font = GameFont.Small;
+            }
             var meaningRect = new Rect(row.x + 4f, row.y + 26f, textWidth, row.height - 26f);
             GUI.color = new Color(0.85f, 0.85f, 0.85f);
             Widgets.Label(meaningRect, c.Meaning ?? "");

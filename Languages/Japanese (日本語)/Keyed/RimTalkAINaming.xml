@@ -5,7 +5,7 @@
   <RimTalkAINaming.AutoInProgress>AIがこの赤ちゃんの名前を考えています.</RimTalkAINaming.AutoInProgress>
   <RimTalkAINaming.AutoStarted>AIが{0}の名前を考えています...</RimTalkAINaming.AutoStarted>
   <RimTalkAINaming.AutoNamedLabel>命名: {0}</RimTalkAINaming.AutoNamedLabel>
-  <RimTalkAINaming.AutoNamedText>AIが赤ちゃんを{1}と名付けました.\n\n{2}\n\n名前はキャラクタータブからいつでも変更できます.</RimTalkAINaming.AutoNamedText>
+  <RimTalkAINaming.AutoNamedText>赤ちゃんは{1}と名付けられました.\n\n{2}\n\n名前はキャラクタータブからいつでも変更できます.</RimTalkAINaming.AutoNamedText>
   <RimTalkAINaming.Named>赤ちゃんの名前が{1}に決まりました.</RimTalkAINaming.Named>
   <RimTalkAINaming.Failed>AIが名前を考えられませんでした. RimTalkのAPI設定とAPIログを確認してください.</RimTalkAINaming.Failed>
   <RimTalkAINaming.NameWithNick>{0}「{1}」</RimTalkAINaming.NameWithNick>
@@ -40,4 +40,6 @@
   <RimTalkAINaming.Dialog.Meaning>由来: {0}</RimTalkAINaming.Dialog.Meaning>
   <RimTalkAINaming.Dialog.Hint>AIが名前の候補と由来を出します. 選んだ名前が上の欄に入ります.</RimTalkAINaming.Dialog.Hint>
   <RimTalkAINaming.Dialog.Consult>AIと相談...</RimTalkAINaming.Dialog.Consult>
+  <RimTalkAINaming.Consult.TitleFull>{0}の新しい名前をAIと相談</RimTalkAINaming.Consult.TitleFull>
+  <RimTalkAINaming.Consult.KeepLast>名とニックネームを変えます. 姓はそのままです.</RimTalkAINaming.Consult.KeepLast>
 </LanguageData>

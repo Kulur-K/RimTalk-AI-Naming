@@ -14,7 +14,9 @@ public enum NameMode
 {
     /// <summary>A newborn: first name and nickname are chosen, the family name is kept.</summary>
     Baby,
-    /// <summary>Anyone else: only the nickname is chosen (vanilla lets adults change only the nickname).</summary>
+    /// <summary>Not a newborn, but the first name is editable (e.g. dev mode): first name and nickname, family name kept.</summary>
+    Full,
+    /// <summary>Only the nickname is editable (vanilla adults).</summary>
     Nickname
 }
 
@@ -41,9 +43,9 @@ public static class NamingService
         {
             var request = new TalkRequest(mode == NameMode.Baby
                 ? BuildInstruction(pawn, count, extraRequest, alreadySuggested)
-                : BuildNicknameInstruction(pawn, count, extraRequest, alreadySuggested), pawn)
+                : BuildNicknameInstruction(pawn, mode == NameMode.Full, count, extraRequest, alreadySuggested), pawn)
             {
-                Context = mode == NameMode.Baby ? BuildContext(pawn) : BuildNicknameContext(pawn)
+                Context = mode == NameMode.Baby ? BuildContext(pawn) : BuildNicknameContext(pawn, mode == NameMode.Full)
             };
             return AIService.Query<BabyNameData>(request);
         }
@@ -66,7 +68,8 @@ public static class NamingService
             if (first.NullOrEmpty()) first = Trim(nick, MaxFirstLength);
             if (first.NullOrEmpty()) continue;
             if (nick.NullOrEmpty()) nick = first;
-            result.Add(new BabyNameCandidate { First = first, Nick = nick, Meaning = FixPunctuation(c.Meaning?.Trim() ?? "") });
+            string latin = c.Latin?.Replace("\n", " ").Trim();
+            result.Add(new BabyNameCandidate { First = first, Nick = nick, Latin = latin, Meaning = FixPunctuation(c.Meaning?.Trim() ?? "") });
         }
         return result;
     }
@@ -134,7 +137,7 @@ public static class NamingService
         // that stand out from the game's own name lists.
         sb.AppendLine("Names must fit the world of RimWorld: a frontier planet in the far future, with people of many cultures. By default, keep the feel of the game's own name lists (see the examples in the context).");
         sb.AppendLine("If the parents' culture, ideoligion or xenotype has a distinct flavor, the names may lean toward it.");
-        sb.AppendLine($"Write the names in {lang}, in the same script and style as the example names from this world. Use names native to {lang} only when the player's naming style, the request for this baby, or the parents' culture clearly asks for them.");
+        AppendScriptRules(sb, lang, "the request for this baby, or the parents' culture");
         sb.AppendLine($"Write 'meaning' in {lang}: the origin or wish behind the name, in 1-2 short sentences.");
         sb.AppendLine("Avoid names already used by people in the colony.");
 
@@ -146,8 +149,21 @@ public static class NamingService
         if (avoid != null && avoid.Count > 0)
             sb.AppendLine($"These were already suggested, so suggest different names: {string.Join(", ", avoid)}");
 
-        sb.AppendLine("Must return JSON only, in this form: {\"names\":[{\"first\":\"...\",\"nick\":\"...\",\"meaning\":\"...\"}]}");
+        sb.AppendLine(JsonForm);
         return sb.ToString();
+    }
+
+    private const string JsonForm = "Must return JSON only, in this form: {\"names\":[{\"latin\":\"...\",\"first\":\"...\",\"nick\":\"...\",\"meaning\":\"...\"}]}";
+
+    /// <summary>
+    /// Asking for names "in Japanese" gave Japanese names and words (e.g. katakana of Japanese words), which stand out
+    /// from the game's name lists. So the name is first made up in Latin letters, then transliterated.
+    /// </summary>
+    private static void AppendScriptRules(StringBuilder sb, string lang, string whoCanAskForNative)
+    {
+        sb.AppendLine("First make up each name in Latin letters, as a name of this world, in the feel of the example names (the examples may be transliterated into the game's language), and put it in 'latin'.");
+        sb.AppendLine($"Then write that same name in the script of {lang} and put it in 'first' / 'nick' (transliterate the sound; if {lang} uses Latin letters, keep it as it is).");
+        sb.AppendLine($"Do not use names or words of {lang}'s own culture, unless the player's naming style, {whoCanAskForNative} clearly asks for them.");
     }
 
     private static string BuildContext(Pawn baby)
@@ -191,16 +207,25 @@ public static class NamingService
         return sb.ToString();
     }
 
-    private static string BuildNicknameInstruction(Pawn pawn, int count, string extraRequest, IEnumerable<string> alreadySuggested)
+    private static string BuildNicknameInstruction(Pawn pawn, bool full, int count, string extraRequest, IEnumerable<string> alreadySuggested)
     {
         var sb = new StringBuilder();
         string lang = Constant.Lang;
-        sb.AppendLine($"Suggest {count} new nickname candidate(s) for this colonist. Their first name and family name stay the same.");
+        string what = full ? "name" : "nickname";
+        if (full)
+        {
+            sb.AppendLine($"Suggest {count} new name candidate(s) for this colonist: a first name and a nickname. Their family name stays the same, so do not include it.");
+            sb.AppendLine($"'first' must be at most {MaxFirstLength} characters and 'nick' at most {MaxNickLength} characters. The nickname may be the same as the first name.");
+        }
+        else
+        {
+            sb.AppendLine($"Suggest {count} new nickname candidate(s) for this colonist. Their first name and family name stay the same.");
+            sb.AppendLine($"Put the nickname in 'nick' (at most {MaxNickLength} characters) and the same value in 'first'.");
+        }
         sb.AppendLine("Think about who they are: their backstory, traits, beliefs, personality and the people close to them.");
-        sb.AppendLine($"Put the nickname in 'nick' (at most {MaxNickLength} characters) and the same value in 'first'.");
-        sb.AppendLine("Nicknames must fit the world of RimWorld: a frontier planet in the far future, with people of many cultures. By default, keep the feel of the nicknames in the game's own name lists (see the examples in the context).");
-        sb.AppendLine($"Write the nicknames in {lang}, in the same script and style as the example names from this world.");
-        sb.AppendLine($"Write 'meaning' in {lang}: why this nickname suits them, in 1-2 short sentences.");
+        sb.AppendLine($"The {what}s must fit the world of RimWorld: a frontier planet in the far future, with people of many cultures. By default, keep the feel of the game's own name lists (see the examples in the context).");
+        AppendScriptRules(sb, lang, "the request for this person, or their culture");
+        sb.AppendLine($"Write 'meaning' in {lang}: why this {what} suits them, in 1-2 short sentences.");
         sb.AppendLine("Avoid names and nicknames already used by people in the colony.");
 
         string style = AINamingMod.Settings.NamingStyle;
@@ -209,13 +234,13 @@ public static class NamingService
 
         var avoid = alreadySuggested?.Where(n => !n.NullOrEmpty()).Distinct().ToList();
         if (avoid != null && avoid.Count > 0)
-            sb.AppendLine($"These were already suggested, so suggest different nicknames: {string.Join(", ", avoid)}");
+            sb.AppendLine($"These were already suggested, so suggest different {what}s: {string.Join(", ", avoid)}");
 
-        sb.AppendLine("Must return JSON only, in this form: {\"names\":[{\"first\":\"...\",\"nick\":\"...\",\"meaning\":\"...\"}]}");
+        sb.AppendLine(JsonForm);
         return sb.ToString();
     }
 
-    private static string BuildNicknameContext(Pawn pawn)
+    private static string BuildNicknameContext(Pawn pawn, bool full)
     {
         var sb = new StringBuilder();
         AppendParent(sb, "Person", pawn);
@@ -237,8 +262,8 @@ public static class NamingService
             .Where(p => p != pawn && p.RaceProps.Humanlike && p.Name != null)
             .Select(p => p.Name.ToStringShort).Distinct().Take(60).ToList();
         if (used.Count > 0) sb.AppendLine($"Names already used in the colony: {string.Join(", ", used)}");
-        var examples = ExampleNames(pawn, nicknames: true);
-        if (examples.Count > 0) sb.AppendLine($"Examples of nicknames typical in this world (for style only, do not copy them): {string.Join(", ", examples)}");
+        var examples = ExampleNames(pawn, nicknames: !full);
+        if (examples.Count > 0) sb.AppendLine($"Examples of {(full ? "names" : "nicknames")} typical in this world (for style only, do not copy them): {string.Join(", ", examples)}");
         return sb.ToString();
     }
 

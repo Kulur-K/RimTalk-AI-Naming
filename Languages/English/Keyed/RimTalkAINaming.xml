@@ -5,7 +5,7 @@
   <RimTalkAINaming.AutoInProgress>The AI is already naming this baby.</RimTalkAINaming.AutoInProgress>
   <RimTalkAINaming.AutoStarted>The AI is thinking of a name for {0}...</RimTalkAINaming.AutoStarted>
   <RimTalkAINaming.AutoNamedLabel>Named: {0}</RimTalkAINaming.AutoNamedLabel>
-  <RimTalkAINaming.AutoNamedText>The AI named the baby {1}.\n\n{2}\n\nYou can still rename them from the character tab.</RimTalkAINaming.AutoNamedText>
+  <RimTalkAINaming.AutoNamedText>The baby has been named {1}.\n\n{2}\n\nYou can still rename them from the character tab.</RimTalkAINaming.AutoNamedText>
   <RimTalkAINaming.Named>The baby is now named {1}.</RimTalkAINaming.Named>
   <RimTalkAINaming.Failed>The AI could not come up with a name. Check RimTalk's API settings and the API log.</RimTalkAINaming.Failed>
   <RimTalkAINaming.NameWithNick>{0} "{1}"</RimTalkAINaming.NameWithNick>
@@ -40,4 +40,6 @@
   <RimTalkAINaming.Dialog.Meaning>Meaning: {0}</RimTalkAINaming.Dialog.Meaning>
   <RimTalkAINaming.Dialog.Hint>The AI suggests names and their meaning. The one you choose goes into the fields above.</RimTalkAINaming.Dialog.Hint>
   <RimTalkAINaming.Dialog.Consult>Consult the AI...</RimTalkAINaming.Dialog.Consult>
+  <RimTalkAINaming.Consult.TitleFull>A new name for {0}</RimTalkAINaming.Consult.TitleFull>
+  <RimTalkAINaming.Consult.KeepLast>The first name and nickname change. The family name stays as it is.</RimTalkAINaming.Consult.KeepLast>
 </LanguageData>
