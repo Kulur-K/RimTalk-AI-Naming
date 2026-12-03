@@ -17,7 +17,7 @@
   <RimTalkAINaming.Consult.Ask>Ask for names</RimTalkAINaming.Consult.Ask>
   <RimTalkAINaming.Consult.AskAgain>Ask for other names</RimTalkAINaming.Consult.AskAgain>
   <RimTalkAINaming.Consult.Thinking>The AI is thinking</RimTalkAINaming.Consult.Thinking>
-  <RimTalkAINaming.Consult.Empty>No suggestions yet.</RimTalkAINaming.Consult.Empty>
+  <RimTalkAINaming.Consult.Empty>Check the fields to leave to the AI, then press "Ask for names".</RimTalkAINaming.Consult.Empty>
   <RimTalkAINaming.Consult.Pick>Choose</RimTalkAINaming.Consult.Pick>
 
   <RimTalkAINaming.Memory.Named>Named my child {0}</RimTalkAINaming.Memory.Named>
@@ -35,7 +35,7 @@
   <RimTalkAINaming.Settings.UpdateOldMemories>Update memories from the birth to the new name</RimTalkAINaming.Settings.UpdateOldMemories>
   <RimTalkAINaming.Settings.UpdateOldMemories.Desc>RimTalk records the birth while the baby still has a temporary name. This replaces that name in memories about the baby.</RimTalkAINaming.Settings.UpdateOldMemories.Desc>
   <RimTalkAINaming.Dialog.Meaning>Meaning: {0}</RimTalkAINaming.Dialog.Meaning>
-  <RimTalkAINaming.Dialog.Hint>The AI suggests the fields you leave unlocked, with their meaning. The one you choose goes into the fields above.</RimTalkAINaming.Dialog.Hint>
+  <RimTalkAINaming.Dialog.Hint>The AI suggests the fields you leave to it, with their meaning. The one you choose goes into the fields above.</RimTalkAINaming.Dialog.Hint>
   <RimTalkAINaming.Dialog.Consult>Consult the AI...</RimTalkAINaming.Dialog.Consult>
   <RimTalkAINaming.Consult.TitleFull>A new name for {0}</RimTalkAINaming.Consult.TitleFull>
 
@@ -43,8 +43,8 @@
   <RimTalkAINaming.Field.Nick>Nickname</RimTalkAINaming.Field.Nick>
   <RimTalkAINaming.Field.Last>Family name</RimTalkAINaming.Field.Last>
   <RimTalkAINaming.Field.Title>Title</RimTalkAINaming.Field.Title>
-  <RimTalkAINaming.Consult.Lock>Lock</RimTalkAINaming.Consult.Lock>
-  <RimTalkAINaming.Consult.LockHint>The AI thinks up the unlocked fields and fits them to the locked ones. Typing in a field locks it.</RimTalkAINaming.Consult.LockHint>
-  <RimTalkAINaming.Consult.AllLocked>All fields are locked. Unlock a field for the AI to think up.</RimTalkAINaming.Consult.AllLocked>
+  <RimTalkAINaming.Consult.ByAI>Let the AI decide</RimTalkAINaming.Consult.ByAI>
+  <RimTalkAINaming.Consult.FieldsHint>The AI thinks up the checked fields. Unchecked fields stay as they are, and the AI fits the new ones to them. Typing in a field unchecks it.</RimTalkAINaming.Consult.FieldsHint>
+  <RimTalkAINaming.Consult.NoneByAI>No field is left to the AI. Check the fields you want the AI to think up.</RimTalkAINaming.Consult.NoneByAI>
   <RimTalkAINaming.Consult.NotEditable>This can't be changed in the naming dialog, so it stays as it is.</RimTalkAINaming.Consult.NotEditable>
 </LanguageData>

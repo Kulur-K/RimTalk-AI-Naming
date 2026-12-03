@@ -217,7 +217,7 @@ public static class NamePawnDialogPatch
         if (Widgets.ButtonText(button, "RimTalkAINaming.Dialog.Consult".Translate()))
         {
             var fields = ReadFields(dialog);
-            NameFieldsUtil.ApplyDefaultLocks(fields, baby);
+            NameFieldsUtil.ApplyDefaults(fields, baby);
             Find.WindowStack.Add(new Dialog_AINameConsult(pawn, baby, fields,
                 (final, c) => Fill(dialog, pawn, baby, final, c),
                 () => Find.WindowStack.IsOpen(dialog)));

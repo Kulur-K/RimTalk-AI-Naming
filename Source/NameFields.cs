@@ -13,7 +13,7 @@ public enum NameFieldKind
 
 /// <summary>
 /// One field of the vanilla naming dialog as the consult window shows it: its value, whether the naming dialog
-/// lets the player edit it, and whether the player locked it (locked fields are kept and given to the AI as fixed).
+/// lets the player edit it, and whether it is left to the AI (other fields are kept and given to the AI as fixed parts).
 /// </summary>
 public class NameField
 {
@@ -22,11 +22,12 @@ public class NameField
     public int NameIndex;
     public string Value = "";
     public bool Editable;
-    public bool Locked;
+    /// <summary>Checked in the consult window: the AI thinks this one up. Otherwise the current value is kept.</summary>
+    public bool AiDecides;
     public int MaxLength;
 
     /// <summary>The AI makes this one up.</summary>
-    public bool Generate => Editable && !Locked;
+    public bool Generate => Editable && AiDecides;
 
     public string JsonKey => Kind switch
     {
@@ -53,21 +54,21 @@ public class NameField
 
 public static class NameFieldsUtil
 {
-    /// <summary>Default locks. Baby: first and nick open, family name locked. Others: only the nickname open.</summary>
-    public static void ApplyDefaultLocks(List<NameField> fields, bool baby)
+    /// <summary>Default "let the AI decide" boxes. Baby: first name and nickname. Others: only the nickname.</summary>
+    public static void ApplyDefaults(List<NameField> fields, bool baby)
     {
         foreach (var f in fields)
         {
-            if (!f.Editable) { f.Locked = true; continue; }
-            f.Locked = baby
-                ? !(f.Kind == NameFieldKind.First || f.Kind == NameFieldKind.Nick)
-                : f.Kind != NameFieldKind.Nick;
+            if (!f.Editable) { f.AiDecides = false; continue; }
+            f.AiDecides = baby
+                ? f.Kind == NameFieldKind.First || f.Kind == NameFieldKind.Nick
+                : f.Kind == NameFieldKind.Nick;
         }
-        // A single-name pawn may only have the first-name slot: then that one is the open field.
+        // A single-name pawn may only have the first-name slot: then that one is left to the AI.
         if (!fields.Any(f => f.Generate))
         {
             var only = fields.FirstOrDefault(f => f.Editable && f.Kind != NameFieldKind.Last && f.Kind != NameFieldKind.Title);
-            if (only != null) only.Locked = false;
+            if (only != null) only.AiDecides = true;
         }
     }
 }

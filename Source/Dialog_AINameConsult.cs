@@ -11,7 +11,7 @@ namespace RimTalkAINaming;
 /// <summary>
 /// "Consult the AI", opened from the vanilla naming dialog. It shows the same fields as the naming dialog
 /// (first name, nickname, family name, title). Fields the naming dialog cannot edit are gray and fixed.
-/// Each editable field has a lock: the AI makes up only the unlocked fields and fits them to the locked ones.
+/// Each editable field has a "let the AI decide" box: the AI makes up only the checked fields and fits them to the rest.
 /// Choosing a candidate writes all fields back to the naming dialog. The name is decided by the vanilla Accept button.
 /// </summary>
 public class Dialog_AINameConsult : Window
@@ -33,9 +33,9 @@ public class Dialog_AINameConsult : Window
     private const float RowButtonWidth = 110f;
     private const float FieldRowHeight = 30f;
     private const float LabelWidth = 130f;
-    private const float LockWidth = 90f;
+    private const float AiColumnWidth = 100f;
 
-    public override Vector2 InitialSize => new(660f, Mathf.Min(UI.screenHeight - 40f, 600f + (FieldRowHeight + 4f) * (_fields?.Count ?? 0)));
+    public override Vector2 InitialSize => new(660f, Mathf.Min(UI.screenHeight - 40f, 620f + (FieldRowHeight + 4f) * (_fields?.Count ?? 0)));
 
     /// <param name="fields">The naming dialog's fields (copies). Default locks are already set.</param>
     /// <param name="onApply">Called with all fields and the chosen candidate. Writes the fields back to the naming dialog.</param>
@@ -51,7 +51,6 @@ public class Dialog_AINameConsult : Window
         absorbInputAroundWindow = true;
         closeOnClickedOutside = false;
         doCloseX = true;
-        if (CanAsk) StartRequest();
     }
 
     private bool CanAsk => _fields.Any(f => f.Generate);
@@ -110,7 +109,13 @@ public class Dialog_AINameConsult : Window
             y += 28f;
         }
 
-        // Fields
+        // Fields, with a column header over the "let the AI decide" boxes
+        Text.Font = GameFont.Tiny;
+        Text.Anchor = TextAnchor.LowerCenter;
+        Widgets.Label(new Rect(inRect.xMax - AiColumnWidth, y, AiColumnWidth, 20f), "RimTalkAINaming.Consult.ByAI".Translate());
+        Text.Anchor = TextAnchor.UpperLeft;
+        Text.Font = GameFont.Small;
+        y += 20f;
         foreach (var f in _fields)
         {
             DrawField(new Rect(inRect.x, y, inRect.width, FieldRowHeight), f);
@@ -118,7 +123,7 @@ public class Dialog_AINameConsult : Window
         }
         Text.Font = GameFont.Tiny;
         GUI.color = Color.gray;
-        Widgets.Label(new Rect(inRect.x, y, inRect.width, 20f), "RimTalkAINaming.Consult.LockHint".Translate());
+        Widgets.Label(new Rect(inRect.x, y, inRect.width, 20f), "RimTalkAINaming.Consult.FieldsHint".Translate());
         GUI.color = Color.white;
         Text.Font = GameFont.Small;
         y += 26f;
@@ -133,7 +138,7 @@ public class Dialog_AINameConsult : Window
         bool canAsk = CanAsk && !Busy;
         if (Widgets.ButtonText(askRect, askLabel.Translate(), active: canAsk) && canAsk)
             StartRequest();
-        if (!CanAsk) TooltipHandler.TipRegion(askRect, "RimTalkAINaming.Consult.AllLocked".Translate());
+        if (!CanAsk) TooltipHandler.TipRegion(askRect, "RimTalkAINaming.Consult.NoneByAI".Translate());
         y += 34f;
         Text.Font = GameFont.Tiny;
         GUI.color = Color.gray;
@@ -180,8 +185,8 @@ public class Dialog_AINameConsult : Window
     private void DrawField(Rect row, NameField f)
     {
         var labelRect = new Rect(row.x, row.y, LabelWidth, row.height);
-        var valueRect = new Rect(labelRect.xMax, row.y, row.width - LabelWidth - LockWidth - 10f, row.height);
-        var lockRect = new Rect(valueRect.xMax + 10f, row.y, LockWidth, row.height);
+        var valueRect = new Rect(labelRect.xMax, row.y, row.width - LabelWidth - AiColumnWidth - 10f, row.height);
+        var aiRect = new Rect(row.xMax - AiColumnWidth, row.y, AiColumnWidth, row.height);
 
         if (!f.Editable) GUI.color = Color.gray;
         Text.Anchor = TextAnchor.MiddleLeft;
@@ -194,7 +199,7 @@ public class Dialog_AINameConsult : Window
             if (typed != f.Value)
             {
                 f.Value = typed;
-                f.Locked = true; // what the player typed is kept
+                f.AiDecides = false; // what the player typed is kept
             }
         }
         else
@@ -203,10 +208,18 @@ public class Dialog_AINameConsult : Window
         }
         Text.Anchor = TextAnchor.UpperLeft;
 
-        bool locked = f.Locked;
-        Widgets.CheckboxLabeled(lockRect, "RimTalkAINaming.Consult.Lock".Translate(), ref locked, disabled: !f.Editable);
-        if (f.Editable) f.Locked = locked;
-        else TooltipHandler.TipRegion(row, "RimTalkAINaming.Consult.NotEditable".Translate());
+        // Checked = the AI thinks this one up. Unchecked = kept as it is. Fields the dialog cannot edit get no box.
+        if (f.Editable)
+        {
+            bool aiDecides = f.AiDecides;
+            const float box = 24f;
+            Widgets.Checkbox(aiRect.center.x - box / 2f, aiRect.center.y - box / 2f, ref aiDecides, box);
+            f.AiDecides = aiDecides;
+        }
+        else
+        {
+            TooltipHandler.TipRegion(row, "RimTalkAINaming.Consult.NotEditable".Translate());
+        }
         GUI.color = Color.white;
     }
 

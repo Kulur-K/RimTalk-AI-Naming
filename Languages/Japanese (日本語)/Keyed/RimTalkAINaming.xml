@@ -17,7 +17,7 @@
   <RimTalkAINaming.Consult.Ask>候補を出してもらう</RimTalkAINaming.Consult.Ask>
   <RimTalkAINaming.Consult.AskAgain>別の候補を出してもらう</RimTalkAINaming.Consult.AskAgain>
   <RimTalkAINaming.Consult.Thinking>AIが考えています</RimTalkAINaming.Consult.Thinking>
-  <RimTalkAINaming.Consult.Empty>まだ候補がありません.</RimTalkAINaming.Consult.Empty>
+  <RimTalkAINaming.Consult.Empty>AIに考えてもらう欄を選んで,「候補を出してもらう」を押してください.</RimTalkAINaming.Consult.Empty>
   <RimTalkAINaming.Consult.Pick>これにする</RimTalkAINaming.Consult.Pick>
 
   <RimTalkAINaming.Memory.Named>我が子を{0}と名付けた</RimTalkAINaming.Memory.Named>
@@ -35,7 +35,7 @@
   <RimTalkAINaming.Settings.UpdateOldMemories>出産時の記憶を新しい名前に書き換える</RimTalkAINaming.Settings.UpdateOldMemories>
   <RimTalkAINaming.Settings.UpdateOldMemories.Desc>RimTalkは赤ちゃんが仮の名前のうちに出産を記憶します. その子についての記憶の名前を新しい名前に置き換えます.</RimTalkAINaming.Settings.UpdateOldMemories.Desc>
   <RimTalkAINaming.Dialog.Meaning>由来: {0}</RimTalkAINaming.Dialog.Meaning>
-  <RimTalkAINaming.Dialog.Hint>AIが固定していない欄の候補と由来を出します. 選んだ候補が上の欄に入ります.</RimTalkAINaming.Dialog.Hint>
+  <RimTalkAINaming.Dialog.Hint>AIに任せた欄の候補と由来をAIが出します. 選んだ候補が上の欄に入ります.</RimTalkAINaming.Dialog.Hint>
   <RimTalkAINaming.Dialog.Consult>AIと相談...</RimTalkAINaming.Dialog.Consult>
   <RimTalkAINaming.Consult.TitleFull>{0}の新しい名前をAIと相談</RimTalkAINaming.Consult.TitleFull>
 
@@ -43,8 +43,8 @@
   <RimTalkAINaming.Field.Nick>ニックネーム</RimTalkAINaming.Field.Nick>
   <RimTalkAINaming.Field.Last>姓</RimTalkAINaming.Field.Last>
   <RimTalkAINaming.Field.Title>肩書</RimTalkAINaming.Field.Title>
-  <RimTalkAINaming.Consult.Lock>固定</RimTalkAINaming.Consult.Lock>
-  <RimTalkAINaming.Consult.LockHint>固定していない欄をAIが考えます. 固定した欄はそのまま使い, AIが参考にします. 欄に入力すると固定になります.</RimTalkAINaming.Consult.LockHint>
-  <RimTalkAINaming.Consult.AllLocked>すべての欄が固定されています. AIに考えてほしい欄の固定を外してください.</RimTalkAINaming.Consult.AllLocked>
+  <RimTalkAINaming.Consult.ByAI>AIに任せる</RimTalkAINaming.Consult.ByAI>
+  <RimTalkAINaming.Consult.FieldsHint>チェックした欄をAIが考えます. チェックのない欄はそのまま使い, AIが参考にします. 欄に入力するとチェックが外れます.</RimTalkAINaming.Consult.FieldsHint>
+  <RimTalkAINaming.Consult.NoneByAI>AIに任せる欄がありません. AIに考えてほしい欄にチェックを入れてください.</RimTalkAINaming.Consult.NoneByAI>
   <RimTalkAINaming.Consult.NotEditable>名付け画面で変更できない欄なので, そのままになります.</RimTalkAINaming.Consult.NotEditable>
 </LanguageData>

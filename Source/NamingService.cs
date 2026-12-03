@@ -39,7 +39,7 @@ public static class NamingService
     }
 
     /// <summary>
-    /// Consult window: the AI fills only the fields that are not locked. Locked fields with a value are given as fixed
+    /// Consult window: the AI fills only the fields left to it. The other fields with a value are given as fixed
     /// parts the new ones should fit. Main thread only.
     /// </summary>
     public static Task<BabyNameData> RequestFields(Pawn pawn, bool baby, List<NameField> fields, int count, string extraRequest, IEnumerable<string> alreadySuggested)
