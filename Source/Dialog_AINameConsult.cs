@@ -12,7 +12,8 @@ namespace RimTalkAINaming;
 /// "Consult the AI", opened from the vanilla naming dialog. It shows the same fields as the naming dialog
 /// (first name, nickname, family name, title). Fields the naming dialog cannot edit are gray and fixed.
 /// Each editable field has a "let the AI decide" box: the AI makes up only the checked fields and fits them to the rest.
-/// Choosing a candidate writes all fields back to the naming dialog. The name is decided by the vanilla Accept button.
+/// Choosing a candidate fills the fields here and keeps them. "Apply to name dialog" writes all fields back to the
+/// naming dialog; the name is decided by the vanilla Accept button.
 /// </summary>
 public class Dialog_AINameConsult : Window
 {
@@ -25,6 +26,8 @@ public class Dialog_AINameConsult : Window
     /// <summary>The fields the shown candidates were made for (the locks may change after asking).</summary>
     private List<NameField> _askedFor = new();
     private readonly List<string> _suggestedSoFar = new();
+    /// <summary>Per field, the meaning of the candidate last picked for it.</summary>
+    private readonly Dictionary<NameFieldKind, string> _meanings = new();
     private string _extraRequest = "";
     private Task<BabyNameData> _task;
     private bool _failed;
@@ -38,7 +41,7 @@ public class Dialog_AINameConsult : Window
     public override Vector2 InitialSize => new(660f, Mathf.Min(UI.screenHeight - 40f, 620f + (FieldRowHeight + 4f) * (_fields?.Count ?? 0)));
 
     /// <param name="fields">The naming dialog's fields (copies). Default locks are already set.</param>
-    /// <param name="onApply">Called with all fields and the chosen candidate. Writes the fields back to the naming dialog.</param>
+    /// <param name="onApply">Called with all fields and the combined meaning (as a candidate). Writes the fields back to the naming dialog.</param>
     /// <param name="ownerOpen">While this returns true the naming dialog is still open. Otherwise this window closes.</param>
     public Dialog_AINameConsult(Pawn pawn, bool baby, List<NameField> fields, Action<List<NameField>, BabyNameCandidate> onApply, Func<bool> ownerOpen)
     {
@@ -172,6 +175,22 @@ public class Dialog_AINameConsult : Window
         var close = new Rect(inRect.xMax - 160f, inRect.yMax - 35f, 160f, 35f);
         if (Widgets.ButtonText(close, "Close".Translate()))
             Close();
+        var apply = new Rect(close.x - 10f - 220f, close.y, 220f, 35f);
+        if (Widgets.ButtonText(apply, "RimTalkAINaming.Consult.Apply".Translate()))
+        {
+            UI.UnfocusCurrentControl();
+            _onApply?.Invoke(_fields, new BabyNameCandidate { Meaning = CombinedMeaning() });
+            Close();
+        }
+    }
+
+    /// <summary>The meanings of the candidates picked for the fields as they are now, in field order, without repeats.</summary>
+    private string CombinedMeaning()
+    {
+        var parts = new List<string>();
+        foreach (var f in _fields)
+            if (_meanings.TryGetValue(f.Kind, out var m) && !m.NullOrEmpty() && !parts.Contains(m)) parts.Add(m);
+        return parts.Count == 0 ? null : string.Join(" ", parts);
     }
 
     private static string Label(NameFieldKind kind) => kind switch
@@ -200,6 +219,7 @@ public class Dialog_AINameConsult : Window
             {
                 f.Value = typed;
                 f.AiDecides = false; // what the player typed is kept
+                _meanings.Remove(f.Kind); // no longer the AI's suggestion
             }
         }
         else
@@ -259,13 +279,17 @@ public class Dialog_AINameConsult : Window
             var pick = new Rect(row.xMax - RowButtonWidth, row.y + 4f, RowButtonWidth, 28f);
             if (Widgets.ButtonText(pick, "RimTalkAINaming.Consult.Pick".Translate()))
             {
+                // Only fills the fields above and keeps them (unchecks "let the AI decide"). The list stays, so another
+                // candidate can still be picked. "Apply to name dialog" writes the fields back.
+                UI.UnfocusCurrentControl(); // a focused text field would keep showing its old text
                 foreach (var f in gen)
                 {
                     var target = _fields.FirstOrDefault(x => x.Kind == f.Kind);
-                    if (target != null) target.Value = c.Get(f.Kind);
+                    if (target == null) continue;
+                    target.Value = c.Get(f.Kind);
+                    target.AiDecides = false;
+                    _meanings[f.Kind] = c.Meaning;
                 }
-                _onApply?.Invoke(_fields, c);
-                Close();
             }
             y += heights[i] + 6f;
         }

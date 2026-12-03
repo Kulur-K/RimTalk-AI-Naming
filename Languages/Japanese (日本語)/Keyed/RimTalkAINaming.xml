@@ -35,7 +35,7 @@
   <RimTalkAINaming.Settings.UpdateOldMemories>出産時の記憶を新しい名前に書き換える</RimTalkAINaming.Settings.UpdateOldMemories>
   <RimTalkAINaming.Settings.UpdateOldMemories.Desc>RimTalkは赤ちゃんが仮の名前のうちに出産を記憶します. その子についての記憶の名前を新しい名前に置き換えます.</RimTalkAINaming.Settings.UpdateOldMemories.Desc>
   <RimTalkAINaming.Dialog.Meaning>由来: {0}</RimTalkAINaming.Dialog.Meaning>
-  <RimTalkAINaming.Dialog.Hint>AIに任せた欄の候補と由来をAIが出します. 選んだ候補が上の欄に入ります.</RimTalkAINaming.Dialog.Hint>
+  <RimTalkAINaming.Dialog.Hint>AIに任せた欄の候補と由来をAIが出します. 反映した内容が上の欄に入ります.</RimTalkAINaming.Dialog.Hint>
   <RimTalkAINaming.Dialog.Consult>AIと相談...</RimTalkAINaming.Dialog.Consult>
   <RimTalkAINaming.Consult.TitleFull>{0}の新しい名前をAIと相談</RimTalkAINaming.Consult.TitleFull>
 
@@ -47,4 +47,5 @@
   <RimTalkAINaming.Consult.FieldsHint>チェックした欄をAIが考えます. チェックのない欄はそのまま使い, AIが参考にします. 欄に入力するとチェックが外れます.</RimTalkAINaming.Consult.FieldsHint>
   <RimTalkAINaming.Consult.NoneByAI>AIに任せる欄がありません. AIに考えてほしい欄にチェックを入れてください.</RimTalkAINaming.Consult.NoneByAI>
   <RimTalkAINaming.Consult.NotEditable>名付け画面で変更できない欄なので, そのままになります.</RimTalkAINaming.Consult.NotEditable>
+  <RimTalkAINaming.Consult.Apply>名付け画面に反映</RimTalkAINaming.Consult.Apply>
 </LanguageData>
