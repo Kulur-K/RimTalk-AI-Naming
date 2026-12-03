@@ -9,16 +9,21 @@ using Verse;
 namespace RimTalkAINaming;
 
 /// <summary>
-/// "Consult the AI", opened from the vanilla naming dialog: the AI suggests several names with their meaning.
-/// Choosing one only fills the naming dialog's fields. The name is decided by the vanilla Accept button.
+/// "Consult the AI", opened from the vanilla naming dialog. It shows the same fields as the naming dialog
+/// (first name, nickname, family name, title). Fields the naming dialog cannot edit are gray and fixed.
+/// Each editable field has a lock: the AI makes up only the unlocked fields and fits them to the locked ones.
+/// Choosing a candidate writes all fields back to the naming dialog. The name is decided by the vanilla Accept button.
 /// </summary>
 public class Dialog_AINameConsult : Window
 {
     private readonly Pawn _pawn;
-    private readonly NameMode _mode;
-    private readonly Action<BabyNameCandidate> _onPick;
+    private readonly bool _baby;
+    private readonly List<NameField> _fields;
+    private readonly Action<List<NameField>, BabyNameCandidate> _onApply;
     private readonly Func<bool> _ownerOpen;
     private readonly List<BabyNameCandidate> _candidates = new();
+    /// <summary>The fields the shown candidates were made for (the locks may change after asking).</summary>
+    private List<NameField> _askedFor = new();
     private readonly List<string> _suggestedSoFar = new();
     private string _extraRequest = "";
     private Task<BabyNameData> _task;
@@ -26,28 +31,36 @@ public class Dialog_AINameConsult : Window
     private Vector2 _scroll;
 
     private const float RowButtonWidth = 110f;
+    private const float FieldRowHeight = 30f;
+    private const float LabelWidth = 130f;
+    private const float LockWidth = 90f;
 
-    public override Vector2 InitialSize => new(640f, 620f);
+    public override Vector2 InitialSize => new(660f, Mathf.Min(UI.screenHeight - 40f, 600f + (FieldRowHeight + 4f) * (_fields?.Count ?? 0)));
 
-    /// <param name="onPick">Called with the chosen candidate. Fills the naming dialog.</param>
+    /// <param name="fields">The naming dialog's fields (copies). Default locks are already set.</param>
+    /// <param name="onApply">Called with all fields and the chosen candidate. Writes the fields back to the naming dialog.</param>
     /// <param name="ownerOpen">While this returns true the naming dialog is still open. Otherwise this window closes.</param>
-    public Dialog_AINameConsult(Pawn pawn, NameMode mode, Action<BabyNameCandidate> onPick, Func<bool> ownerOpen)
+    public Dialog_AINameConsult(Pawn pawn, bool baby, List<NameField> fields, Action<List<NameField>, BabyNameCandidate> onApply, Func<bool> ownerOpen)
     {
         _pawn = pawn;
-        _mode = mode;
-        _onPick = onPick;
+        _baby = baby;
+        _fields = fields;
+        _onApply = onApply;
         _ownerOpen = ownerOpen;
         forcePause = true;
         absorbInputAroundWindow = true;
         closeOnClickedOutside = false;
         doCloseX = true;
-        StartRequest();
+        if (CanAsk) StartRequest();
     }
+
+    private bool CanAsk => _fields.Any(f => f.Generate);
 
     private void StartRequest()
     {
         _failed = false;
-        _task = NamingService.RequestNames(_pawn, _mode, Mathf.Clamp(AINamingMod.Settings.CandidateCount, 1, 8), _extraRequest, _suggestedSoFar);
+        _askedFor = _fields.Select(f => f.Clone()).ToList();
+        _task = NamingService.RequestFields(_pawn, _baby, _askedFor, Mathf.Clamp(AINamingMod.Settings.CandidateCount, 1, 8), _extraRequest, _suggestedSoFar);
     }
 
     private bool Busy => _task != null && !_task.IsCompleted;
@@ -57,15 +70,18 @@ public class Dialog_AINameConsult : Window
         if (_task == null || !_task.IsCompleted) return;
         var data = _task.Status == TaskStatus.RanToCompletion ? _task.Result : null;
         _task = null;
-        var cleaned = NamingService.Clean(data);
+        var cleaned = NamingService.CleanFields(data, _askedFor);
         if (cleaned.Count == 0)
         {
             _failed = true;
+            _candidates.Clear();
             return;
         }
         _candidates.Clear();
         _candidates.AddRange(cleaned);
-        _suggestedSoFar.AddRange(cleaned.Select(c => _mode == NameMode.Nickname ? c.Nick : c.First));
+        foreach (var c in cleaned)
+            foreach (var f in _askedFor.Where(f => f.Generate))
+                _suggestedSoFar.Add(c.Get(f.Kind));
         _scroll = Vector2.zero;
     }
 
@@ -80,33 +96,44 @@ public class Dialog_AINameConsult : Window
 
         float y = inRect.y;
         Text.Font = GameFont.Medium;
-        string titleKey = _mode switch
-        {
-            NameMode.Baby => "RimTalkAINaming.Consult.Title",
-            NameMode.Full => "RimTalkAINaming.Consult.TitleFull",
-            _ => "RimTalkAINaming.Consult.TitleNick"
-        };
+        string titleKey = _baby ? "RimTalkAINaming.Consult.Title" : "RimTalkAINaming.Consult.TitleFull";
         Widgets.Label(new Rect(inRect.x, y, inRect.width, 35f), titleKey.Translate(NamingService.FullName(_pawn)));
         y += 38f;
         Text.Font = GameFont.Small;
 
-        string sub = _mode == NameMode.Baby
-            ? "RimTalkAINaming.Consult.Parents".Translate(
+        if (_baby)
+        {
+            string parents = "RimTalkAINaming.Consult.Parents".Translate(
                 NamingService.FullName(_pawn.GetMother()) ?? "Unknown".Translate().ToString(),
-                NamingService.FullName(_pawn.GetFather()) ?? "Unknown".Translate().ToString()).ToString()
-            : (_mode == NameMode.Full ? "RimTalkAINaming.Consult.KeepLast" : "RimTalkAINaming.Consult.NickOnly").Translate().ToString();
-        Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), sub);
-        y += 28f;
+                NamingService.FullName(_pawn.GetFather()) ?? "Unknown".Translate().ToString());
+            Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), parents);
+            y += 28f;
+        }
+
+        // Fields
+        foreach (var f in _fields)
+        {
+            DrawField(new Rect(inRect.x, y, inRect.width, FieldRowHeight), f);
+            y += FieldRowHeight + 4f;
+        }
+        Text.Font = GameFont.Tiny;
+        GUI.color = Color.gray;
+        Widgets.Label(new Rect(inRect.x, y, inRect.width, 20f), "RimTalkAINaming.Consult.LockHint".Translate());
+        GUI.color = Color.white;
+        Text.Font = GameFont.Small;
+        y += 26f;
 
         // Extra request
         Widgets.Label(new Rect(inRect.x, y, inRect.width, 24f), "RimTalkAINaming.Consult.Request".Translate());
         y += 24f;
-        var requestRect = new Rect(inRect.x, y, inRect.width - 170f, 30f);
+        var requestRect = new Rect(inRect.x, y, inRect.width - 190f, 30f);
         _extraRequest = Widgets.TextField(requestRect, _extraRequest ?? "");
-        var askRect = new Rect(requestRect.xMax + 10f, y, 160f, 30f);
+        var askRect = new Rect(requestRect.xMax + 10f, y, 180f, 30f);
         string askLabel = _candidates.Count == 0 ? "RimTalkAINaming.Consult.Ask" : "RimTalkAINaming.Consult.AskAgain";
-        if (Widgets.ButtonText(askRect, askLabel.Translate(), active: !Busy) && !Busy)
+        bool canAsk = CanAsk && !Busy;
+        if (Widgets.ButtonText(askRect, askLabel.Translate(), active: canAsk) && canAsk)
             StartRequest();
+        if (!CanAsk) TooltipHandler.TipRegion(askRect, "RimTalkAINaming.Consult.AllLocked".Translate());
         y += 34f;
         Text.Font = GameFont.Tiny;
         GUI.color = Color.gray;
@@ -117,7 +144,7 @@ public class Dialog_AINameConsult : Window
 
         // Candidates
         var bottomHeight = 40f;
-        var listRect = new Rect(inRect.x, y, inRect.width, inRect.yMax - y - bottomHeight);
+        var listRect = new Rect(inRect.x, y, inRect.width, Mathf.Max(60f, inRect.yMax - y - bottomHeight));
         Widgets.DrawMenuSection(listRect);
         var inner = listRect.ContractedBy(8f);
         if (Busy)
@@ -142,14 +169,60 @@ public class Dialog_AINameConsult : Window
             Close();
     }
 
+    private static string Label(NameFieldKind kind) => kind switch
+    {
+        NameFieldKind.First => "RimTalkAINaming.Field.First".Translate(),
+        NameFieldKind.Nick => "RimTalkAINaming.Field.Nick".Translate(),
+        NameFieldKind.Last => "RimTalkAINaming.Field.Last".Translate(),
+        _ => "RimTalkAINaming.Field.Title".Translate()
+    };
+
+    private void DrawField(Rect row, NameField f)
+    {
+        var labelRect = new Rect(row.x, row.y, LabelWidth, row.height);
+        var valueRect = new Rect(labelRect.xMax, row.y, row.width - LabelWidth - LockWidth - 10f, row.height);
+        var lockRect = new Rect(valueRect.xMax + 10f, row.y, LockWidth, row.height);
+
+        if (!f.Editable) GUI.color = Color.gray;
+        Text.Anchor = TextAnchor.MiddleLeft;
+        Widgets.Label(labelRect, Label(f.Kind));
+        if (f.Editable)
+        {
+            Text.Anchor = TextAnchor.UpperLeft;
+            string typed = Widgets.TextField(valueRect, f.Value ?? "");
+            if (f.MaxLength > 0 && typed.Length > f.MaxLength) typed = typed.Substring(0, f.MaxLength);
+            if (typed != f.Value)
+            {
+                f.Value = typed;
+                f.Locked = true; // what the player typed is kept
+            }
+        }
+        else
+        {
+            Widgets.Label(valueRect, f.Value ?? "");
+        }
+        Text.Anchor = TextAnchor.UpperLeft;
+
+        bool locked = f.Locked;
+        Widgets.CheckboxLabeled(lockRect, "RimTalkAINaming.Consult.Lock".Translate(), ref locked, disabled: !f.Editable);
+        if (f.Editable) f.Locked = locked;
+        else TooltipHandler.TipRegion(row, "RimTalkAINaming.Consult.NotEditable".Translate());
+        GUI.color = Color.white;
+    }
+
     private void DrawCandidates(Rect rect)
     {
+        var gen = _askedFor.Where(f => f.Generate).ToList();
         float textWidth = rect.width - RowButtonWidth - 16f - 10f;
+        var lines = new List<string>();
         var heights = new List<float>();
         float total = 0f;
         foreach (var c in _candidates)
         {
-            float h = Mathf.Max(40f, 26f + Text.CalcHeight(c.Meaning ?? "", textWidth) + 8f);
+            string line = CandidateLine(c, gen);
+            lines.Add(line);
+            float nameH = Mathf.Max(26f, Text.CalcHeight(line, textWidth));
+            float h = Mathf.Max(40f, nameH + Text.CalcHeight(c.Meaning ?? "", textWidth) + 8f);
             heights.Add(h);
             total += h + 6f;
         }
@@ -163,23 +236,9 @@ public class Dialog_AINameConsult : Window
             var row = new Rect(0f, y, view.width, heights[i]);
             if (i % 2 == 1) Widgets.DrawLightHighlight(row);
 
-            var nameRect = new Rect(row.x + 4f, row.y + 2f, textWidth, 26f);
-            string shown = DisplayName(c);
-            Widgets.Label(nameRect, shown.Colorize(ColoredText.NameColor));
-            // The Latin spelling the AI started from, when it differs from what goes into the field.
-            string written = _mode == NameMode.Nickname ? c.Nick : c.First;
-            if (!c.Latin.NullOrEmpty() && c.Latin != written)
-            {
-                float w = Text.CalcSize(shown).x;
-                Text.Font = GameFont.Tiny;
-                GUI.color = Color.gray;
-                Text.Anchor = TextAnchor.MiddleLeft;
-                Widgets.Label(new Rect(nameRect.x + w + 8f, nameRect.y, Mathf.Max(0f, textWidth - w - 8f), 24f), c.Latin);
-                Text.Anchor = TextAnchor.UpperLeft;
-                GUI.color = Color.white;
-                Text.Font = GameFont.Small;
-            }
-            var meaningRect = new Rect(row.x + 4f, row.y + 26f, textWidth, row.height - 26f);
+            float nameH = Mathf.Max(26f, Text.CalcHeight(lines[i], textWidth));
+            Widgets.Label(new Rect(row.x + 4f, row.y + 2f, textWidth, nameH), lines[i]);
+            var meaningRect = new Rect(row.x + 4f, row.y + 2f + nameH, textWidth, row.height - nameH - 2f);
             GUI.color = new Color(0.85f, 0.85f, 0.85f);
             Widgets.Label(meaningRect, c.Meaning ?? "");
             GUI.color = Color.white;
@@ -187,7 +246,12 @@ public class Dialog_AINameConsult : Window
             var pick = new Rect(row.xMax - RowButtonWidth, row.y + 4f, RowButtonWidth, 28f);
             if (Widgets.ButtonText(pick, "RimTalkAINaming.Consult.Pick".Translate()))
             {
-                _onPick?.Invoke(c);
+                foreach (var f in gen)
+                {
+                    var target = _fields.FirstOrDefault(x => x.Kind == f.Kind);
+                    if (target != null) target.Value = c.Get(f.Kind);
+                }
+                _onApply?.Invoke(_fields, c);
                 Close();
             }
             y += heights[i] + 6f;
@@ -195,9 +259,19 @@ public class Dialog_AINameConsult : Window
         Widgets.EndScrollView();
     }
 
-    private string DisplayName(BabyNameCandidate c)
+    /// <summary>Only the fields the AI made, e.g. "First name: Ellis (Ellis)  Nickname: Elle". Latin spelling only for names.</summary>
+    private static string CandidateLine(BabyNameCandidate c, List<NameField> gen)
     {
-        if (_mode == NameMode.Nickname) return c.Nick;
-        return c.Nick.NullOrEmpty() || c.Nick == c.First ? c.First : "RimTalkAINaming.NameWithNick".Translate(c.First, c.Nick).ToString();
+        var parts = new List<string>();
+        foreach (var f in gen)
+        {
+            string v = c.Get(f.Kind) ?? "";
+            string part = v.Colorize(ColoredText.NameColor);
+            string latin = f.IsName ? c.GetLatin(f.Kind) : null;
+            if (!latin.NullOrEmpty() && latin != v) part += " " + $"({latin})".Colorize(Color.gray);
+            if (gen.Count > 1) part = Label(f.Kind) + ": " + part;
+            parts.Add(part);
+        }
+        return string.Join("    ", parts);
     }
 }

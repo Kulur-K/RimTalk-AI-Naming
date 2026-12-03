@@ -34,12 +34,17 @@
   <RimTalkAINaming.Settings.RecordMemory.Desc>名前とその由来を親の長く残る記憶に加えます. 会話の話題になることがあります.</RimTalkAINaming.Settings.RecordMemory.Desc>
   <RimTalkAINaming.Settings.UpdateOldMemories>出産時の記憶を新しい名前に書き換える</RimTalkAINaming.Settings.UpdateOldMemories>
   <RimTalkAINaming.Settings.UpdateOldMemories.Desc>RimTalkは赤ちゃんが仮の名前のうちに出産を記憶します. その子についての記憶の名前を新しい名前に置き換えます.</RimTalkAINaming.Settings.UpdateOldMemories.Desc>
-  <RimTalkAINaming.Consult.TitleNick>{0}の新しいニックネームをAIと相談</RimTalkAINaming.Consult.TitleNick>
-  <RimTalkAINaming.Consult.NickOnly>変えられるのはニックネームだけです. 名と姓はそのままです.</RimTalkAINaming.Consult.NickOnly>
-  <RimTalkAINaming.Dialog.HintNick>AIがニックネームの候補を出します. 選ぶとニックネーム欄に入ります.</RimTalkAINaming.Dialog.HintNick>
   <RimTalkAINaming.Dialog.Meaning>由来: {0}</RimTalkAINaming.Dialog.Meaning>
-  <RimTalkAINaming.Dialog.Hint>AIが名前の候補と由来を出します. 選んだ名前が上の欄に入ります.</RimTalkAINaming.Dialog.Hint>
+  <RimTalkAINaming.Dialog.Hint>AIが固定していない欄の候補と由来を出します. 選んだ候補が上の欄に入ります.</RimTalkAINaming.Dialog.Hint>
   <RimTalkAINaming.Dialog.Consult>AIと相談...</RimTalkAINaming.Dialog.Consult>
   <RimTalkAINaming.Consult.TitleFull>{0}の新しい名前をAIと相談</RimTalkAINaming.Consult.TitleFull>
-  <RimTalkAINaming.Consult.KeepLast>名とニックネームを変えます. 姓はそのままです.</RimTalkAINaming.Consult.KeepLast>
+
+  <RimTalkAINaming.Field.First>名前</RimTalkAINaming.Field.First>
+  <RimTalkAINaming.Field.Nick>ニックネーム</RimTalkAINaming.Field.Nick>
+  <RimTalkAINaming.Field.Last>姓</RimTalkAINaming.Field.Last>
+  <RimTalkAINaming.Field.Title>肩書</RimTalkAINaming.Field.Title>
+  <RimTalkAINaming.Consult.Lock>固定</RimTalkAINaming.Consult.Lock>
+  <RimTalkAINaming.Consult.LockHint>固定していない欄をAIが考えます. 固定した欄はそのまま使い, AIが参考にします. 欄に入力すると固定になります.</RimTalkAINaming.Consult.LockHint>
+  <RimTalkAINaming.Consult.AllLocked>すべての欄が固定されています. AIに考えてほしい欄の固定を外してください.</RimTalkAINaming.Consult.AllLocked>
+  <RimTalkAINaming.Consult.NotEditable>名付け画面で変更できない欄なので, そのままになります.</RimTalkAINaming.Consult.NotEditable>
 </LanguageData>

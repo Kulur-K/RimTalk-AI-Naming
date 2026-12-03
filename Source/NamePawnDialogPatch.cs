@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
@@ -12,7 +13,7 @@ namespace RimTalkAINaming;
 
 /// <summary>
 /// Adds an "AI consult..." row to the vanilla naming dialog, right above Cancel/Accept.
-/// The AI's choice only fills the dialog's editable fields; vanilla Accept decides the name.
+/// The consult window shows the dialog's fields; the AI's choice only fills the editable ones. Vanilla Accept decides the name.
 ///
 /// Placement: a transpiler inserts our row into vanilla's own row layout (RectAggregator), just before the
 /// small gap above the Cancel/Accept row, so vanilla sizes the window itself. If that spot cannot be found,
@@ -96,11 +97,11 @@ public static class NamePawnDialogPatch
     {
         try
         {
-            if (!TryGetContext(dialog, out var pawn, out var mode, out var state)) return;
+            if (!TryGetContext(dialog, out var pawn, out var baby, out var state)) return;
             float width = rows.Rect.width;
             float height = RowHeight(state, width, out string meaning);
             Rect rect = rows.NewRow(height);
-            DrawRow(dialog, pawn, mode, state, rect, meaning);
+            DrawRow(dialog, pawn, baby, state, rect, meaning);
         }
         catch (Exception e)
         {
@@ -117,7 +118,7 @@ public static class NamePawnDialogPatch
         try
         {
             if (SizeField == null || SetSizeAndPosition == null || SizeField.FieldType != typeof(Vector2)) return;
-            if (!TryGetContext(__instance, out var pawn, out var mode, out var state)) return;
+            if (!TryGetContext(__instance, out var pawn, out var baby, out var state)) return;
             float height = RowHeight(state, inRect.width, out string meaning);
             float extra = 6f + height;
 
@@ -125,7 +126,7 @@ public static class NamePawnDialogPatch
             Resize(__instance, state, extra);
             if (!ready) return; // first frame: the window grows next frame, draw from then on
 
-            DrawRow(__instance, pawn, mode, state, new Rect(inRect.x, inRect.yMax - height, inRect.width, height), meaning);
+            DrawRow(__instance, pawn, baby, state, new Rect(inRect.x, inRect.yMax - height, inRect.width, height), meaning);
         }
         catch (Exception e)
         {
@@ -160,20 +161,43 @@ public static class NamePawnDialogPatch
 
     // ---------- Shared ----------
 
-    private static bool TryGetContext(Dialog_NamePawn dialog, out Pawn pawn, out NameMode mode, out State state)
+    private static bool TryGetContext(Dialog_NamePawn dialog, out Pawn pawn, out bool baby, out State state)
     {
         pawn = null;
-        mode = NameMode.Nickname;
+        baby = false;
         state = null;
         if (!Usable) return false;
         pawn = PawnField.GetValue(dialog) as Pawn;
         if (pawn == null || !pawn.RaceProps.Humanlike || pawn.Name == null) return false;
-        var m = ModeFor(dialog, pawn);
-        if (m == null) return false;
-        mode = m.Value;
+        if (!ReadFields(dialog).Any(f => f.Editable)) return false;
+        baby = pawn.babyNamingDeadline >= Find.TickManager.TicksGame;
         var p = pawn;
         state = States.GetValue(dialog, _ => new State { OldShort = p.LabelShort });
         return true;
+    }
+
+    /// <summary>The dialog's fields as it shows them right now (first name, nickname, family name, title).</summary>
+    private static List<NameField> ReadFields(Dialog_NamePawn dialog)
+    {
+        var result = new List<NameField>();
+        if (NamesField.GetValue(dialog) is not IList names) return result;
+        foreach (var ctx in names)
+        {
+            if (ctx == null) continue;
+            int index = (int)IndexField.GetValue(ctx);
+            var kind = NameField.KindFor(index);
+            if (kind == null || result.Any(f => f.Kind == kind.Value)) continue;
+            result.Add(new NameField
+            {
+                Kind = kind.Value,
+                NameIndex = index,
+                Value = CurrentField.GetValue(ctx) as string ?? "",
+                Editable = (bool)EditableField.GetValue(ctx),
+                MaxLength = MaxLengthField != null ? (int)MaxLengthField.GetValue(ctx) : 0
+            });
+        }
+        // Same order as the naming dialog: first, nick, last, title.
+        return result.OrderBy(f => (int)f.Kind).ToList();
     }
 
     private static float RowHeight(State state, float width, out string meaning)
@@ -186,25 +210,22 @@ public static class NamePawnDialogPatch
         return ButtonHeight + 2f + h;
     }
 
-    private static void DrawRow(Dialog_NamePawn dialog, Pawn pawn, NameMode mode, State state, Rect rect, string meaning)
+    private static void DrawRow(Dialog_NamePawn dialog, Pawn pawn, bool baby, State state, Rect rect, string meaning)
     {
         Text.Font = GameFont.Small;
         var button = new Rect(rect.x, rect.y, 180f, ButtonHeight);
         if (Widgets.ButtonText(button, "RimTalkAINaming.Dialog.Consult".Translate()))
         {
-            Find.WindowStack.Add(new Dialog_AINameConsult(pawn, mode,
-                c => Fill(dialog, pawn, mode, c),
+            var fields = ReadFields(dialog);
+            NameFieldsUtil.ApplyDefaultLocks(fields, baby);
+            Find.WindowStack.Add(new Dialog_AINameConsult(pawn, baby, fields,
+                (final, c) => Fill(dialog, pawn, baby, final, c),
                 () => Find.WindowStack.IsOpen(dialog)));
         }
         Text.Font = GameFont.Tiny;
         GUI.color = Color.gray;
         Text.Anchor = TextAnchor.MiddleLeft;
-        string hintKey = mode switch
-        {
-            NameMode.Nickname => "RimTalkAINaming.Dialog.HintNick",
-            _ => "RimTalkAINaming.Dialog.Hint"
-        };
-        Widgets.Label(new Rect(button.xMax + 10f, rect.y, rect.width - button.width - 10f, ButtonHeight), hintKey.Translate());
+        Widgets.Label(new Rect(button.xMax + 10f, rect.y, rect.width - button.width - 10f, ButtonHeight), "RimTalkAINaming.Dialog.Hint".Translate());
         Text.Anchor = TextAnchor.UpperLeft;
         GUI.color = Color.white;
         if (meaning != null)
@@ -212,29 +233,8 @@ public static class NamePawnDialogPatch
         Text.Font = GameFont.Small;
     }
 
-    /// <summary>
-    /// What the AI suggests follows what the dialog lets the player edit: the first name when it is editable
-    /// (a newborn, or dev/god mode for anyone), otherwise only the nickname (vanilla adults).
-    /// Null when neither is editable.
-    /// </summary>
-    private static NameMode? ModeFor(Dialog_NamePawn dialog, Pawn pawn)
-    {
-        if (NamesField.GetValue(dialog) is not IList names) return null;
-        bool first = false, nick = false;
-        foreach (var ctx in names)
-        {
-            if (ctx == null || !(bool)EditableField.GetValue(ctx)) continue;
-            int index = (int)IndexField.GetValue(ctx);
-            if (index == 0) first = true;
-            else if (index == 1) nick = true;
-        }
-        if (first && pawn.Name is NameTriple)
-            return pawn.babyNamingDeadline >= Find.TickManager.TicksGame ? NameMode.Baby : NameMode.Full;
-        if (nick || (first && pawn.Name is NameSingle)) return NameMode.Nickname;
-        return null;
-    }
-
-    private static void Fill(Dialog_NamePawn dialog, Pawn pawn, NameMode mode, BabyNameCandidate c)
+    /// <summary>Writes the consult window's fields back into the dialog's editable fields.</summary>
+    private static void Fill(Dialog_NamePawn dialog, Pawn pawn, bool baby, List<NameField> fields, BabyNameCandidate c)
     {
         try
         {
@@ -244,20 +244,29 @@ public static class NamePawnDialogPatch
             {
                 if (ctx == null || !(bool)EditableField.GetValue(ctx)) continue;
                 int index = (int)IndexField.GetValue(ctx);
-                string value = null;
-                if (pawn.Name is NameSingle) value = index == 0 || index == 1 ? (mode == NameMode.Nickname ? c.Nick : c.First) : null;
-                else if (index == 0 && mode != NameMode.Nickname) value = c.First;
-                else if (index == 1) value = c.Nick;
-                if (value.NullOrEmpty()) continue;
+                var field = fields.FirstOrDefault(f => f.NameIndex == index);
+                if (field == null) continue;
+                string value = field.Value;
+                if (value.NullOrEmpty() && field.Kind != NameFieldKind.Title) continue; // never blank a name
+                value ??= "";
                 int max = MaxLengthField != null ? (int)MaxLengthField.GetValue(ctx) : 0;
                 if (max > 0 && value.Length > max) value = value.Substring(0, max);
                 CurrentField.SetValue(ctx, value);
             }
 
             var state = States.GetValue(dialog, _ => new State { OldShort = pawn.LabelShort });
-            state.Meaning = c.Meaning;
+            state.Meaning = c?.Meaning;
             // Babies: RimTalk memories are written once vanilla Accept names the baby (deadline becomes -1).
-            if (mode == NameMode.Baby) NamingComponent.Instance?.WatchManualNaming(pawn, state.OldShort, c);
+            if (baby)
+            {
+                var named = new BabyNameCandidate
+                {
+                    First = fields.FirstOrDefault(f => f.Kind == NameFieldKind.First)?.Value,
+                    Nick = fields.FirstOrDefault(f => f.Kind == NameFieldKind.Nick)?.Value,
+                    Meaning = c?.Meaning
+                };
+                NamingComponent.Instance?.WatchManualNaming(pawn, state.OldShort, named);
+            }
         }
         catch (Exception e)
         {

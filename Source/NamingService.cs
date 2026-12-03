@@ -10,16 +10,6 @@ using Verse;
 
 namespace RimTalkAINaming;
 
-public enum NameMode
-{
-    /// <summary>A newborn: first name and nickname are chosen, the family name is kept.</summary>
-    Baby,
-    /// <summary>Not a newborn, but the first name is editable (e.g. dev mode): first name and nickname, family name kept.</summary>
-    Full,
-    /// <summary>Only the nickname is editable (vanilla adults).</summary>
-    Nickname
-}
-
 public static class NamingService
 {
     public const int MaxFirstLength = 12;
@@ -33,19 +23,32 @@ public static class NamingService
                && baby.Faction != null && baby.Faction.IsPlayer;
     }
 
-    /// <summary>Starts an AI request. Must be called on the main thread; the returned task completes on a worker thread.</summary>
+    /// <summary>Auto naming of a newborn. Must be called on the main thread; the returned task completes on a worker thread.</summary>
     public static Task<BabyNameData> RequestNames(Pawn baby, int count, string extraRequest, IEnumerable<string> alreadySuggested)
-        => RequestNames(baby, NameMode.Baby, count, extraRequest, alreadySuggested);
-
-    public static Task<BabyNameData> RequestNames(Pawn pawn, NameMode mode, int count, string extraRequest, IEnumerable<string> alreadySuggested)
     {
         try
         {
-            var request = new TalkRequest(mode == NameMode.Baby
-                ? BuildInstruction(pawn, count, extraRequest, alreadySuggested)
-                : BuildNicknameInstruction(pawn, mode == NameMode.Full, count, extraRequest, alreadySuggested), pawn)
+            var request = new TalkRequest(BuildInstruction(baby, count, extraRequest, alreadySuggested), baby) { Context = BuildContext(baby) };
+            return AIService.Query<BabyNameData>(request);
+        }
+        catch (Exception e)
+        {
+            Log.Error($"[RimTalk AI Naming] Failed to start the request: {e}");
+            return Task.FromResult<BabyNameData>(null);
+        }
+    }
+
+    /// <summary>
+    /// Consult window: the AI fills only the fields that are not locked. Locked fields with a value are given as fixed
+    /// parts the new ones should fit. Main thread only.
+    /// </summary>
+    public static Task<BabyNameData> RequestFields(Pawn pawn, bool baby, List<NameField> fields, int count, string extraRequest, IEnumerable<string> alreadySuggested)
+    {
+        try
+        {
+            var request = new TalkRequest(BuildFieldsInstruction(pawn, baby, fields, count, extraRequest, alreadySuggested), pawn)
             {
-                Context = mode == NameMode.Baby ? BuildContext(pawn) : BuildNicknameContext(pawn, mode == NameMode.Full)
+                Context = baby ? BuildContext(pawn) : BuildPersonContext(pawn, fields)
             };
             return AIService.Query<BabyNameData>(request);
         }
@@ -55,6 +58,63 @@ public static class NamingService
             return Task.FromResult<BabyNameData>(null);
         }
     }
+
+    /// <summary>Keeps the candidates that have every requested field, trimmed to each field's length limit.</summary>
+    public static List<BabyNameCandidate> CleanFields(BabyNameData data, List<NameField> fields)
+    {
+        var result = new List<BabyNameCandidate>();
+        if (data?.Names == null) return result;
+        var gen = fields.Where(f => f.Generate).ToList();
+        foreach (var c in data.Names)
+        {
+            if (c == null) continue;
+            var clean = new BabyNameCandidate { Meaning = FixPunctuation(c.Meaning?.Trim() ?? "") };
+            bool ok = true;
+            foreach (var f in gen)
+            {
+                string v = Trim(c.Get(f.Kind), MaxFor(f));
+                // A missing nickname may be the first name.
+                if (v.NullOrEmpty() && f.Kind == NameFieldKind.Nick)
+                    v = Trim(c.First, MaxFor(f)) ?? fields.FirstOrDefault(x => x.Kind == NameFieldKind.First)?.Value;
+                if (v.NullOrEmpty()) { ok = false; break; }
+                clean.Set(f.Kind, v);
+                if (f.IsName)
+                {
+                    string latin = c.GetLatin(f.Kind);
+                    if (latin.NullOrEmpty() && f.Kind == NameFieldKind.First) latin = c.Latin;
+                    latin = latin?.Replace("\n", " ").Trim();
+                    if (!latin.NullOrEmpty() && latin != v)
+                    {
+                        if (f.Kind == NameFieldKind.First) clean.FirstLatin = latin;
+                        else if (f.Kind == NameFieldKind.Nick) clean.NickLatin = latin;
+                        else clean.LastLatin = latin;
+                    }
+                }
+            }
+            if (ok) result.Add(clean);
+        }
+        return result;
+    }
+
+    private static int MaxFor(NameField f)
+    {
+        if (f.MaxLength > 0) return f.MaxLength;
+        return f.Kind switch
+        {
+            NameFieldKind.First => MaxFirstLength,
+            NameFieldKind.Nick => MaxNickLength,
+            NameFieldKind.Last => MaxNickLength,
+            _ => 25
+        };
+    }
+
+    private static string FieldLabel(NameFieldKind kind) => kind switch
+    {
+        NameFieldKind.First => "first name",
+        NameFieldKind.Nick => "nickname",
+        NameFieldKind.Last => "family name",
+        _ => "title"
+    };
 
     public static List<BabyNameCandidate> Clean(BabyNameData data)
     {
@@ -207,46 +267,77 @@ public static class NamingService
         return sb.ToString();
     }
 
-    private static string BuildNicknameInstruction(Pawn pawn, bool full, int count, string extraRequest, IEnumerable<string> alreadySuggested)
+    private static string BuildFieldsInstruction(Pawn pawn, bool baby, List<NameField> fields, int count, string extraRequest, IEnumerable<string> alreadySuggested)
     {
         var sb = new StringBuilder();
         string lang = Constant.Lang;
-        string what = full ? "name" : "nickname";
-        if (full)
+        var gen = fields.Where(f => f.Generate).ToList();
+        var kept = fields.Where(f => !f.Generate && !f.Value.NullOrEmpty()).ToList();
+        var names = gen.Where(f => f.IsName).ToList();
+        bool title = gen.Any(f => !f.IsName);
+
+        sb.AppendLine(baby
+            ? $"The colony has a newborn baby. Suggest {count} candidate(s) for the baby's name."
+            : $"Suggest {count} candidate(s) for this colonist's new name.");
+        sb.AppendLine("Each candidate fills only these fields: "
+            + string.Join(", ", gen.Select(f => $"'{f.JsonKey}' ({FieldLabel(f.Kind)}, at most {MaxFor(f)} characters)")) + ".");
+        if (kept.Count > 0)
+            sb.AppendLine("These parts are fixed. Do not change them or return them, but make the new parts fit them well (for example, a nickname that suits the first name): "
+                + string.Join(", ", kept.Select(f => $"{FieldLabel(f.Kind)}: {f.Value}")) + ".");
+        if (gen.Any(f => f.Kind == NameFieldKind.Nick) && gen.Any(f => f.Kind == NameFieldKind.First))
+            sb.AppendLine("The nickname may be the same as the first name.");
+        sb.AppendLine(baby
+            ? "Think about the parents, their culture and beliefs, the colony and the situation of the birth."
+            : "Think about who they are: their backstory, skills, traits, beliefs, personality and the people close to them.");
+
+        if (names.Count > 0)
         {
-            sb.AppendLine($"Suggest {count} new name candidate(s) for this colonist: a first name and a nickname. Their family name stays the same, so do not include it.");
-            sb.AppendLine($"'first' must be at most {MaxFirstLength} characters and 'nick' at most {MaxNickLength} characters. The nickname may be the same as the first name.");
+            sb.AppendLine("Names must fit the world of RimWorld: a frontier planet in the far future, with people of many cultures. By default, keep the feel of the game's own name lists (see the examples in the context).");
+            string keys = string.Join(" / ", names.Select(f => $"'{f.JsonKey}'"));
+            string latinKeys = string.Join(" / ", names.Select(f => $"'{f.JsonKey}_latin'"));
+            sb.AppendLine($"First make up each name in Latin letters, as a name of this world, in the feel of the example names (the examples may be transliterated into the game's language), and put it in {latinKeys}.");
+            sb.AppendLine($"Then write that same name in the script of {lang} and put it in {keys} (transliterate the sound; if {lang} uses Latin letters, keep it as it is).");
+            sb.AppendLine($"Do not use names or words of {lang}'s own culture, unless the player's naming style, the request for this person, or their culture clearly asks for them.");
+            sb.AppendLine("Avoid names already used by people in the colony.");
         }
-        else
-        {
-            sb.AppendLine($"Suggest {count} new nickname candidate(s) for this colonist. Their first name and family name stay the same.");
-            sb.AppendLine($"Put the nickname in 'nick' (at most {MaxNickLength} characters) and the same value in 'first'.");
-        }
-        sb.AppendLine("Think about who they are: their backstory, traits, beliefs, personality and the people close to them.");
-        sb.AppendLine($"The {what}s must fit the world of RimWorld: a frontier planet in the far future, with people of many cultures. By default, keep the feel of the game's own name lists (see the examples in the context).");
-        AppendScriptRules(sb, lang, "the request for this person, or their culture");
-        sb.AppendLine($"Write 'meaning' in {lang}: why this {what} suits them, in 1-2 short sentences.");
-        sb.AppendLine("Avoid names and nicknames already used by people in the colony.");
+        if (title)
+            sb.AppendLine($"'title' is a short title in {lang} (1-3 words) that fits their background, skills and personality, like what people in the colony would call their role. It is shown in place of their backstory title.");
+        sb.AppendLine($"Write 'meaning' in {lang}: the origin or the reason behind the new parts, in 1-2 short sentences.");
 
         string style = AINamingMod.Settings.NamingStyle;
         if (!style.NullOrEmpty()) sb.AppendLine($"Naming style requested by the player (takes priority over the default style above): {style}");
-        if (!extraRequest.NullOrEmpty()) sb.AppendLine($"Additional request for this person (takes priority over the default style above): {extraRequest}");
+        if (!extraRequest.NullOrEmpty()) sb.AppendLine($"Additional request (takes priority over the default style above): {extraRequest}");
 
         var avoid = alreadySuggested?.Where(n => !n.NullOrEmpty()).Distinct().ToList();
         if (avoid != null && avoid.Count > 0)
-            sb.AppendLine($"These were already suggested, so suggest different {what}s: {string.Join(", ", avoid)}");
+            sb.AppendLine($"These were already suggested, so suggest different ones: {string.Join(", ", avoid)}");
 
-        sb.AppendLine(JsonForm);
+        var keysJson = new List<string>();
+        foreach (var f in gen)
+        {
+            if (f.IsName) keysJson.Add($"\"{f.JsonKey}_latin\":\"...\"");
+            keysJson.Add($"\"{f.JsonKey}\":\"...\"");
+        }
+        keysJson.Add("\"meaning\":\"...\"");
+        sb.AppendLine("Must return JSON only, in this form: {\"names\":[{" + string.Join(",", keysJson) + "}]}");
         return sb.ToString();
     }
 
-    private static string BuildNicknameContext(Pawn pawn, bool full)
+    private static string BuildPersonContext(Pawn pawn, List<NameField> fields)
     {
         var sb = new StringBuilder();
         AppendParent(sb, "Person", pawn);
-        sb.AppendLine($"Current nickname: {pawn.Name?.ToStringShort ?? pawn.LabelShort}");
+        sb.AppendLine($"Current name: {pawn.Name?.ToStringFull ?? pawn.LabelShort}");
+        string currentTitle = pawn.story?.TitleCap;
+        if (!currentTitle.NullOrEmpty()) sb.AppendLine($"Current title: {currentTitle}");
         if (pawn.ageTracker != null) sb.AppendLine($"Age: {pawn.ageTracker.AgeBiologicalYears}");
         sb.AppendLine($"Gender: {pawn.gender.GetLabel()}");
+        if (pawn.skills != null)
+        {
+            var top = pawn.skills.skills.Where(s => !s.TotallyDisabled).OrderByDescending(s => s.Level).Take(3)
+                .Select(s => $"{s.def.skillLabel} {s.Level}").ToList();
+            if (top.Count > 0) sb.AppendLine($"Best skills: {string.Join(", ", top)}");
+        }
         var close = pawn.relations?.DirectRelations?
             .Where(r => r.otherPawn != null && r.otherPawn.RaceProps.Humanlike)
             .Take(8)
@@ -262,8 +353,12 @@ public static class NamingService
             .Where(p => p != pawn && p.RaceProps.Humanlike && p.Name != null)
             .Select(p => p.Name.ToStringShort).Distinct().Take(60).ToList();
         if (used.Count > 0) sb.AppendLine($"Names already used in the colony: {string.Join(", ", used)}");
-        var examples = ExampleNames(pawn, nicknames: !full);
-        if (examples.Count > 0) sb.AppendLine($"Examples of {(full ? "names" : "nicknames")} typical in this world (for style only, do not copy them): {string.Join(", ", examples)}");
+        bool nickOnly = !fields.Any(f => f.Generate && f.Kind == NameFieldKind.First);
+        if (fields.Any(f => f.Generate && f.IsName))
+        {
+            var examples = ExampleNames(pawn, nicknames: nickOnly);
+            if (examples.Count > 0) sb.AppendLine($"Examples of {(nickOnly ? "nicknames" : "names")} typical in this world (for style only, do not copy them): {string.Join(", ", examples)}");
+        }
         return sb.ToString();
     }
 
